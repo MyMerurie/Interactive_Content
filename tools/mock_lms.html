@@ -1,0 +1,197 @@
+<!doctype html>
+<!-- A stand-in LMS for testing one package in a browser (CLAUDE.md Sections 17.1, 17.2 and 17.4).
+
+  How to use
+    1. In the folder that holds tools/ and the lessons:   python -m http.server 8770
+    2. Open  http://localhost:8770/tools/mock_lms.html?lesson=<package folder>/lesson
+       For the reference lesson add  &tier=C  (or A, or I) to choose which of its three paths to test.
+    3. Press "Run all tests", keep the tab visible, and wait. Copy the report into REFERENCE_PACK.md.
+
+  What it does: gives the lesson a strict SCORM 1.2 "API", plays every hands-on moment and activity, tests resume,
+  finishing, closing the page, an LMS that refuses to save, and running with no LMS. Waiting times are shortened.
+  What it cannot do: judge the teaching, the voice or the pictures, or replace a run in a real LMS (17.5).
+  It is a test page: it is never part of a package. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock LMS</title>
+<style>
+body{font:15px/1.45 system-ui,sans-serif;margin:0;padding:16px;color:#14231d;background:#f6f6f1}
+header{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+input{flex:1;min-width:260px;padding:8px;font:inherit}button,select{padding:8px 14px;font:inherit}
+main{display:grid;grid-template-columns:minmax(0,3fr) minmax(300px,2fr);gap:16px}
+iframe{width:100%;aspect-ratio:16/9;border:1px solid #cdd3cb;background:#fff}
+pre{background:#fff;border:1px solid #cdd3cb;padding:10px;margin:0 0 12px;overflow:auto;max-height:42vh;white-space:pre-wrap;font-size:13px}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><strong>Mock LMS</strong>
+ <label for="lesson">Lesson folder</label><input id="lesson">
+ <label for="tier">Path</label><select id="tier"><option value="">set by the package</option><option value="C">Core</option><option value="A">Accelerate</option><option value="I">Intensive</option></select>
+ <button id="open">Open only</button><button id="run">Run all tests</button><button id="copy">Copy report</button></header>
+<main><div><iframe id="f" title="Lesson" allow="autoplay"></iframe></div>
+<div><h2>Report</h2><pre id="report" aria-live="polite">Not run yet.</pre><h2>LMS calls</h2><pre id="log"></pre></div></main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id), frame = $('f'), q = new URLSearchParams(location.search);
+$('lesson').value = q.get('lesson') || 'electricity/lesson'; $('tier').value = q.get('tier') || '';
+const url = () => '../' + $('lesson').value.replace(/^\/+|\/+$/g, '') + '/index.html';
+
+/* ---------- a strict SCORM 1.2 run-time ---------- */
+const STATUS = ['passed', 'completed', 'failed', 'incomplete', 'browsed', 'not attempted'];
+const INTERACTION = ['true-false', 'choice', 'fill-in', 'matching', 'performance', 'sequencing', 'likert', 'numeric'];
+const RULES = [
+  [/^cmi\.core\.lesson_status$/, v => STATUS.includes(v) && v !== 'not attempted'],
+  [/^cmi\.core\.lesson_location$/, v => v.length <= 255],
+  [/^cmi\.core\.exit$/, v => ['time-out', 'suspend', 'logout', ''].includes(v)],
+  [/^cmi\.core\.session_time$/, v => /^\d{2,4}:\d{2}:\d{2}(\.\d{1,2})?$/.test(v)],
+  [/^cmi\.core\.score\.(raw|min|max)$/, v => v === '' || (+v >= 0 && +v <= 100)],
+  [/^cmi\.suspend_data$/, v => v.length <= 4096],
+  [/^cmi\.interactions\.\d+\.type$/, v => INTERACTION.includes(v)],
+  [/^cmi\.interactions\.\d+\.result$/, v => ['correct', 'wrong', 'unanticipated', 'neutral'].includes(v) || !isNaN(+v)],
+  [/^cmi\.interactions\.\d+\.(id|student_response|weighting|latency|time|objectives\.\d+\.id)$/, () => true]];
+const lms = {
+  mode: 'normal', data: {}, calls: [], refused: [], errors: [], longest: 0, badJson: 0, state: 'new', code: '0',
+  launch(keep, launchData) {
+    const old = this.data;
+    this.data = {'cmi.core.lesson_status': keep ? old['cmi.core.lesson_status'] : 'not attempted',
+      'cmi.suspend_data': keep ? old['cmi.suspend_data'] || '' : '', 'cmi.launch_data': launchData || ''};
+    this.state = 'new'; this.calls = []; this.hooked = null;
+  },
+  note(t) { this.calls.push(t); $('log').textContent = this.calls.slice(-200).join('\n'); }
+};
+const api = {
+  LMSInitialize() { lms.note('Initialize'); if (lms.state !== 'new') { lms.code = '101'; return 'false'; } lms.state = 'live'; return 'true'; },
+  LMSFinish() { lms.note('Finish'); if (lms.state !== 'live') { lms.code = '301'; return 'false'; } lms.state = 'closed'; return 'true'; },
+  LMSCommit() { lms.note('Commit'); return lms.state === 'live' && lms.mode !== 'refuse' ? 'true' : 'false'; },
+  LMSGetValue(k) { lms.note('Get ' + k); return lms.data[k] || ''; },
+  LMSSetValue(k, v) {
+    v = String(v); lms.note('Set ' + k + '=' + (v.length > 70 ? v.slice(0, 70) + '… (' + v.length + ')' : v));
+    if (lms.state !== 'live') { lms.refused.push(k + ' was set while no session was open'); lms.code = '301'; return 'false'; }
+    if (lms.mode === 'refuse') { lms.code = '101'; return 'false'; }
+    const rule = RULES.find(r => r[0].test(k));
+    if (!rule || !rule[1](v)) { lms.refused.push(k + (rule ? ' = "' + v.slice(0, 60) + '" is not a SCORM 1.2 value' : ' is not a writable SCORM 1.2 element')); lms.code = rule ? '405' : '401'; return 'false'; }
+    if (k === 'cmi.suspend_data') { lms.longest = Math.max(lms.longest, v.length); try { JSON.parse(v); } catch (e) { lms.badJson++; } }
+    lms.data[k] = v; return 'true';
+  },
+  LMSGetLastError: () => lms.code, LMSGetErrorString: c => 'error ' + c, LMSGetDiagnostic: c => 'diagnostic ' + c
+};
+/* The bridge asks for window.API before any other lesson script runs: the moment to start listening for errors. */
+Object.defineProperty(window, 'API', { get() { listen(); return lms.mode === 'absent' ? undefined : api; } });
+function listen() {
+  const w = frame.contentWindow; if (!w || w === lms.hooked) return; lms.hooked = w;
+  w.addEventListener('error', e => { if (e.message) lms.errors.push(e.message); });
+  w.addEventListener('unhandledrejection', e => lms.errors.push(String(e.reason)));
+  const old = w.console.error; w.console.error = function () { lms.errors.push([].map.call(arguments, String).join(' ')); old.apply(w.console, arguments); };
+}
+
+/* ---------- driving the lesson ---------- */
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function until(test, ms, what) { const end = Date.now() + ms; while (Date.now() < end) { const v = test(); if (v) return v; await sleep(25); } throw new Error('timed out: ' + what); }
+async function open(keep, fast) {
+  frame.src = 'about:blank'; await sleep(250);              /* closes the previous page, so its last calls are logged first */
+  lms.launch(keep, $('tier').value ? 'tier=' + $('tier').value : '');
+  frame.src = url();
+  const w = await until(() => { const x = frame.contentWindow; return x && x.MMTopic && x.document.readyState === 'complete' && x; }, 15000, 'the lesson did not start. Is the folder right?');
+  if (fast) { const st = w.setTimeout.bind(w); w.setTimeout = (fn, t, ...a) => st(fn, (t || 0) / 15, ...a); }
+  return w;
+}
+const byText = (w, t) => [...w.document.querySelectorAll('#front button')].find(b => b.textContent.includes(t));
+const hidden = e => { if (!e) return true; const s = getComputedStyle(e); return e.hidden || s.display === 'none' || s.visibility === 'hidden' || +s.opacity < .05; };
+
+let report = [];
+function say(ok, text) { report.push((ok === null ? 'NOTE  ' : ok ? 'PASS  ' : 'FAIL  ') + text); $('report').textContent = report.join('\n'); }
+
+async function begin(w) {
+  byText(w, 'Start the lesson').click(); await sleep(60);
+  const chooser = w.document.querySelector('#front .tiers');
+  if (chooser) w.MMTopic.begin($('tier').value || 'C');
+  return !!chooser;
+}
+async function crawl(w) {
+  const E = w.E, doc = w.document, seen = { hands: 0, acts: 0 }, wrong = [];
+  const look = async where => {
+    const m = /undefined|\bNaN\b|TODO-TOPIC|\[object /.exec(doc.querySelector('#stage').innerText); if (m) wrong.push(where + ' shows "' + m[0] + '"');
+    await until(() => hidden(doc.querySelector('#narr')), 1500, '').catch(() => wrong.push(where + ': the narrator is visible'));   /* she fades out */
+  };
+  for (const seg of E.timeline()) {
+    for (const h of seg.hands) {
+      if (E._hand !== h) { E.pause(); E.seek(h.T - .1, true); E.play(); await until(() => E._hand === h, 5000, 'hands-on ' + h.key + ' did not open (keep this tab visible)'); }
+      await sleep(350); await look('hands-on ' + h.key);
+      E._solve(); seen.hands++;
+      await until(() => E._hand !== h, 4000, 'hands-on ' + h.key + ' did not close');
+    }
+    if (seg.act) {
+      const box = doc.querySelector('#act');
+      if (box.hidden) { E.pause(); E.seek(seg.from + seg.dur - .3, true); E.play(); await until(() => !box.hidden, 5000, 'activity ' + seg.act + ' did not open'); }
+      await sleep(350); await look('activity ' + seg.act);
+      E._solveAct(); seen.acts++;
+      await until(() => E.S.done[seg.act], 4000, 'activity ' + seg.act + ' could not be solved');
+      await sleep(120); const go = doc.querySelector('#act .go'); if (go && !go.hidden && /checkpoint/.test(seg.act)) go.click();
+      await until(() => box.hidden, 8000, 'activity ' + seg.act + ' did not carry on by itself');
+    }
+  }
+  E.pause(); return { seen, wrong };
+}
+async function test() {
+  report = []; lms.errors = []; lms.refused = []; lms.longest = lms.badJson = 0; lms.mode = 'normal'; lms.data = {};
+  say(null, $('lesson').value + '  ' + new Date().toISOString().slice(0, 10));
+
+  /* 1. suspend and resume */
+  let w = await open(false, true);
+  const chooser = await begin(w), tier = w.E.S.tier;
+  const file = [...w.document.scripts].map(x => x.src).find(x => /topic\d+\.js/.test(x));
+  const fixed = /launchTier\s*=\s*function/.test(file ? await (await fetch(file)).text() : '');
+  say(null, 'path ' + tier + ', timeline ' + w.E.fmt(w.E.total()) + ' of video');
+  if (fixed) say(!chooser, 'the package opens on its own path, with no path chooser');
+  const first = w.E.timeline().find(s => s.hands.length).hands[0];
+  w.E.pause(); w.E.S.hands[first.key] = 1; w.E.seek(first.T + 3, true); await sleep(1600); w.E.save();
+  const at = w.E.S.t; w = await open(true, true);
+  const resume = byText(w, 'Resume'); say(!!resume, 'after closing part-way, the title screen offers Resume');
+  if (resume) { resume.click(); await sleep(60); w.E.pause(); say(Math.abs(w.E.S.t - at) < 1.5 && !!w.E.S.hands[first.key], 'Resume returns to the same second with finished work kept'); }
+
+  /* 2. every hands-on moment and activity, then finish */
+  w = await open(false, true); await begin(w);
+  const { seen, wrong } = await crawl(w), T = w.E.timeline();
+  const nh = T.reduce((n, s) => n + s.hands.length, 0), na = T.filter(s => s.act).length;
+  say(seen.hands === nh && seen.acts === na, 'played ' + seen.hands + ' of ' + nh + ' hands-on moments and ' + seen.acts + ' of ' + na + ' activities');
+  say(!wrong.length, wrong.length ? wrong.join('; ') : 'no broken text on screen; narrator hidden during every interaction');
+  w.E.seek(w.E.total() - .4, true); w.E.play();
+  const fin = await until(() => byText(w, 'Finish topic'), 6000, 'the end screen did not appear');
+  say(lms.data['cmi.core.lesson_status'] === 'incomplete', 'still incomplete until Finish topic is pressed');
+  fin.click(); await sleep(100);
+  say(lms.data['cmi.core.lesson_status'] === 'completed' && lms.data['cmi.core.exit'] === '', 'Finish topic writes completed and clears exit');
+  frame.src = 'about:blank'; await sleep(300);
+  const c = lms.calls, end = c.slice(-3).map(x => x.split('=')[0]);
+  say(c[0] === 'Initialize' && c.filter(x => x === 'Initialize').length === 1, 'the session is opened once, first');
+  say(c.filter(x => x === 'Finish').length === 1 && end[0] === 'Set cmi.core.session_time' && end[1] === 'Commit' && end[2] === 'Finish', 'closing writes session_time, commits and finishes once');
+  const log = c.slice();
+  w = await open(true, true); await sleep(100);
+  say(lms.data['cmi.core.lesson_status'] === 'completed', 'opening it again leaves the status completed');
+
+  /* 3. trouble: an LMS that refuses to save, and no LMS at all */
+  const plays = w => until(() => w.E.S.t > 0, 5000, 'playback did not start').catch(() => false);
+  lms.mode = 'refuse'; w = await open(false, true); await begin(w);
+  say(await plays(w), 'the lesson keeps playing when the LMS refuses to save');
+  lms.mode = 'absent'; w = await open(false, true); await begin(w); const ran = await plays(w); w.E.pause(); w.E.save();
+  const key = Object.keys(w.localStorage).find(k => w.localStorage[k].includes('"tier"') && k.endsWith(w.TOPIC.code));
+  say(!w.SCORM.live() && ran && !!key, 'the lesson runs and saves with no LMS (standalone)');
+  if (key) w.localStorage.removeItem(key);
+  lms.mode = 'normal'; frame.src = 'about:blank'; await sleep(200);
+
+  say(lms.longest < 4000 && !lms.badJson, 'largest suspend_data ' + lms.longest + ' characters (limit 4000), always valid JSON');
+  const refused = [...new Set(lms.refused)];
+  say(!refused.length, refused.length ? 'refused by a strict LMS: ' + refused.join('; ') : 'every value written is valid SCORM 1.2');
+  const errs = [...new Set(lms.errors)]; say(!errs.length, errs.length ? 'script errors: ' + errs.join('; ') : 'no script errors');
+  const failed = report.filter(r => r.startsWith('FAIL')).length;
+  say(null, failed ? failed + ' test(s) failed' : 'all tests passed');
+  lms.calls = log; $('log').textContent = log.join('\n');
+  return { report, log };
+}
+$('open').onclick = () => open(false, false).catch(e => { report = []; say(false, e.message); });
+$('run').onclick = async () => { $('run').disabled = true; try { window.RESULT = await test(); } catch (e) { say(false, e.message); window.RESULT = { report, log: lms.calls }; } $('run').disabled = false; };
+$('copy').onclick = () => navigator.clipboard.writeText(report.join('\n') + '\n\nLMS calls\n' + lms.calls.join('\n'));
+</script>
+</body>
+</html>

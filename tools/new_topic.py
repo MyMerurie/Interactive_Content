@@ -1,123 +1,183 @@
-"""Creates a new topic folder from the reference lesson: same engine, same design, same shell, same build.
+"""Creates the packages of a new topic from the reference lesson: one independent package per path (Section 2.1a).
 
-Usage (run from poc/):
-  python tools/new_topic.py --dir electricity_t2 --class 10 --subject Science --chapter 11 --topic 2 \
-         --title "Potential Difference and Circuit Diagrams" [--subject-short Sci] [--with circuit]
+Usage (from the folder that holds tools/ and the reference lesson):
+  python tools/new_topic.py --dir potential_difference --class 10 --subject Science --chapter 11 --topic 2 \
+         --title "Electric Potential and Potential Difference" \
+         [--ncert-textbook "Science, Class X" --ncert-edition "Reprint 2025-26" --ncert-chapter "Electricity" --ncert-pages "173-174"] \
+         [--part 1 --parts 2] [--paths core,accelerate,intensive] [--subject-short Sci] [--with circuit]
 
-What it does
-  1. Copies the shared core (tools/core.json) UNCHANGED from the reference topic.
-  2. Generates lesson/index.html from the reference index.html (title, topic code, script list).
-  3. Writes a starter lesson file (assets/topic<N>.js) with the same scene pattern as the reference lesson,
-     a stub assets/figs.js, an empty narration table, topic.json and REFERENCE_PACK.md.
-  4. Marks every place the author must fill with TODO-TOPIC. The build refuses to produce a release package
-     while any remain.
-Then: write the lesson, add pictures from the image library, run make_voice.py, build, check (Section 26 of the guidelines)."""
+--title must be the exact NCERT topic heading: do not shorten or reword it (Section 27.14).
+
+Creates
+  <dir>/p01/core/          CORE package
+  <dir>/p01/accelerate/    ACC package
+  <dir>/p01/intensive/     INT package
+      topic.json             IDs, names, NCERT record: every per-package value
+      SCRIPT.md              the short script to fill in first (Section 28.1)
+      REFERENCE_PACK.md      the compulsory reference pack (Section 1.6)
+      ASSET_INVENTORY.md     the picture list (Section 27.9)
+      lesson/index.html      generated from the reference index.html
+      lesson/assets/         the shared core, copied unchanged, plus topic<N>.js and figs.js for this package
+A topic that cannot be taught in 10 minutes is split into parts, with the content owner's approval (Section 27.15):
+run this again with --part 2 --parts 2 to add <dir>/p02/.
+
+Every place the author must fill is marked TODO-TOPIC, and no release package can be built while one remains.
+Next: write the scripts, then the lessons, then make_voice.py, then check_topic.py (Section 26)."""
 import argparse
+import html
 import json
 import os
 import re
 import shutil
 import sys
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(HERE)
+import check_core
+import lesson_model as lm
 
-
-def words(s):
-    return re.sub(r'[^A-Za-z0-9]+', '_', s).strip('_')
+TPL = os.path.join(lm.HERE, 'templates')
 
 
 def js_str(s):
     return s.replace('\\', '\\\\').replace("'", "\\'")
 
 
-def fill(text, m):
-    for k, v in m.items():
+def fill(text, values, path):
+    """Keeps the blocks written for this path (//@@IF CORE,ACC ... //@@END) and replaces @@NAMES@@."""
+    def keep(m):
+        return m.group(2) if path in m.group(1).split(',') else ''
+    text = re.sub(r'^[ \t]*(?://|<!--)@@IF ([A-Z,]+)[^\n]*\n(.*?)^[ \t]*(?://|<!--)@@END[^\n]*\n', keep, text, flags=re.S | re.M)
+    for k, v in values.items():
         text = text.replace('@@%s@@' % k, v)
+    left = re.search(r'@@\w+', text)
+    if left:
+        sys.exit('Template problem: %s was not replaced' % left.group(0))
     return text
 
 
+def write(path, text):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'w', encoding='utf-8', newline='\n') as f:
+        f.write(text)
+
+
+def replace_once(pattern, new, text, what):
+    text, n = re.subn(pattern, lambda _: new, text, count=1, flags=re.S)
+    if not n:
+        sys.exit('The reference index.html has no %s; new_topic.py must be updated to match it.' % what)
+    return text
+
+
+def make_index(src, a, ids, ref_topic_file, topic_file):
+    title = html.escape(a.title)
+    src = replace_once(r'<title>.*?</title>', '<title>%s · Class %d %s · Ch %d</title>' % (title, a.cls, html.escape(a.subject), a.chapter), src, '<title>')
+    src = replace_once(r'aria-label="[^"]*: interactive video lesson"', 'aria-label="%s: interactive video lesson"' % title, src, 'lesson label')
+    src = replace_once(r'<script>window\.TOPIC=\{[^}]*\};</script>', "<script>window.TOPIC={code:'%s',cls:%d};</script>" % (ids['code'], a.cls), src, 'TOPIC line')
+    src = replace_once(re.escape('assets/' + ref_topic_file), 'assets/' + topic_file, src, 'lesson script')
+    if a.with_lib != 'circuit':
+        src = re.sub(r'<script src="assets/circuit\.js"></script>\r?\n', '', src)
+    return src
+
+
+def make_package(a, path, core, ref_lesson, ref_cfg):
+    p = lm.PATHS[path]
+    dest = os.path.join(lm.ROOT, a.dir, 'p%02d' % a.part, p['folder'])
+    short = a.subject_short or lm.words(a.subject)[:3]
+    ids = lm.derive_ids(a.cls, a.subject, short, a.chapter, a.topic, a.title, a.part, path)
+    topic_file, part = 'topic%d.js' % a.topic, ' · Part %d' % a.part if a.parts > 1 else ''
+    cfg = dict(ids, **{
+        'guidelines_version': '1.5', 'path': path, 'part': a.part, 'parts': a.parts,
+        'class': a.cls, 'subject': a.subject, 'subject_short': short, 'chapter': a.chapter, 'topic': a.topic, 'title': a.title,
+        'package_title': 'Class %d %s: %s (video lesson) - Chapter %d, Topic %d%s, %s' % (
+            a.cls, a.subject, a.title, a.chapter, a.topic, ', Part %d' % a.part if a.parts > 1 else '', p['label']),
+        'package_version': '1.0', 'lms_version': '1.2', 'mastery_score': 0,
+        'ncert': {'textbook': a.ncert_textbook, 'edition': a.ncert_edition, 'chapter_title': a.ncert_chapter,
+                  'heading': a.title, 'pages': a.ncert_pages},
+        'lesson_dir': 'lesson', 'topic_file': topic_file, 'skip': ['contact.html'],
+        'reference_lesson': core['reference'], 'core_overrides': []})
+    names = {
+        'CLASS_LABEL': 'Class %d %s' % (a.cls, a.subject), 'CLASS': str(a.cls), 'SUBJECT': a.subject,
+        'CHAPTER': str(a.chapter), 'TOPIC': str(a.topic), 'TITLE': a.title, 'TITLE_JS': js_str(a.title),
+        'CODE': ids['code'], 'PACKAGE_ID': ids['package_id'], 'MANIFEST_ID': ids['manifest_id'], 'ZIP_NAME': ids['zip_name'],
+        'PATH': path, 'PATH_LABEL': p['label'], 'TIER': p['tier'], 'PART': str(a.part), 'PARTS': str(a.parts), 'TOPIC_FILE': topic_file,
+        'CRUMB': js_str('Class %d %s · Ch %d' % (a.cls, a.subject, a.chapter)),
+        'KICKER': js_str('Class %d · %s · Chapter %d · Topic %d%s' % (a.cls, a.subject, a.chapter, a.topic, part)),
+        'NEXT': 'part' if a.part < a.parts else 'topic',
+        'NCERT_TEXTBOOK': a.ncert_textbook, 'NCERT_EDITION': a.ncert_edition, 'NCERT_CHAPTER': a.ncert_chapter, 'NCERT_PAGES': a.ncert_pages,
+    }
+    lesson = os.path.join(dest, 'lesson')
+    libs = [core['optional_libraries'][a.with_lib]] if a.with_lib else []
+    for rel in core['core_files'] + libs:                               # the shared core, byte for byte
+        os.makedirs(os.path.dirname(os.path.join(lesson, rel)), exist_ok=True)
+        shutil.copyfile(os.path.join(ref_lesson, rel), os.path.join(lesson, rel))
+    write(os.path.join(lesson, 'index.html'), make_index(lm.read_text(os.path.join(ref_lesson, 'index.html')), a, ids, ref_cfg['topic_file'], topic_file))
+    for tpl, out in (('topic.js.tpl', os.path.join('lesson', 'assets', topic_file)), ('figs.js.tpl', os.path.join('lesson', 'assets', 'figs.js')),
+                     ('SCRIPT.md.tpl', 'SCRIPT.md'), ('REFERENCE_PACK.md.tpl', 'REFERENCE_PACK.md'), ('ASSET_INVENTORY.md.tpl', 'ASSET_INVENTORY.md')):
+        write(os.path.join(dest, out), fill(lm.read_text(os.path.join(TPL, tpl)), names, path))
+    write(os.path.join(lesson, 'assets', 'audio', 'narration.js'), 'var NARRATION = {};\n')
+    os.makedirs(os.path.join(dest, 'narration'), exist_ok=True)
+    write(os.path.join(dest, 'topic.json'), json.dumps(cfg, indent=2, ensure_ascii=False) + '\n')
+    return dest, ids
+
+
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument('--dir', required=True, help='new topic folder name, created inside poc/')
+    lm.utf8_output()
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('--dir', required=True, help='topic folder name, created beside tools/')
     ap.add_argument('--class', dest='cls', type=int, required=True)
     ap.add_argument('--subject', required=True, help='for example Science')
-    ap.add_argument('--subject-short', default=None, help='short form for the manifest id, default first 3 letters')
+    ap.add_argument('--subject-short', help='short form for IDs, default the first 3 letters')
     ap.add_argument('--chapter', type=int, required=True)
     ap.add_argument('--topic', type=int, required=True)
-    ap.add_argument('--title', required=True)
-    ap.add_argument('--with', dest='with_lib', default='', help='optional drawing library to copy: circuit')
-    ap.add_argument('--from', dest='ref', default=None, help='reference topic folder (default: tools/core.json reference)')
+    ap.add_argument('--title', required=True, help='the exact NCERT topic heading')
+    ap.add_argument('--part', type=int, default=1, help='which part of a split topic (default 1)')
+    ap.add_argument('--parts', type=int, default=1, help='how many parts the topic has (default 1)')
+    ap.add_argument('--paths', default='core,accelerate,intensive', help='default: all three')
+    ap.add_argument('--ncert-textbook', default=lm.TODO)
+    ap.add_argument('--ncert-edition', default=lm.TODO)
+    ap.add_argument('--ncert-chapter', default=lm.TODO, help='the exact NCERT chapter title')
+    ap.add_argument('--ncert-pages', default=lm.TODO)
+    ap.add_argument('--with', dest='with_lib', default='', choices=['', 'circuit'], help='optional drawing library')
     a = ap.parse_args()
 
-    core = json.load(open(os.path.join(HERE, 'core.json'), encoding='utf-8'))
-    ref = os.path.join(ROOT, a.ref or core['reference'])
-    ref_cfg = json.load(open(os.path.join(ref, 'topic.json'), encoding='utf-8'))
-    ref_lesson = os.path.join(ref, ref_cfg['lesson_dir'])
-    dest = os.path.join(ROOT, a.dir)
-    if os.path.exists(dest):
-        sys.exit('%s already exists; choose a new folder name' % dest)
+    # everything is checked before the first file is written
+    if not re.match(r'^[a-z0-9][a-z0-9_-]*$', a.dir):
+        sys.exit('--dir must be lowercase letters, digits, _ or - only (Section 5.2 P5), not %r' % a.dir)
+    if min(a.cls, a.chapter, a.topic, a.part, a.parts) < 1 or a.part > a.parts:
+        sys.exit('--class, --chapter, --topic, --part and --parts start at 1, and --part cannot be larger than --parts')
+    if re.search('[<>"]', a.title + a.subject):
+        sys.exit('--title and --subject cannot contain < > or a double quote')
+    if not lm.words(a.title) or not lm.words(a.subject):
+        sys.exit('--title and --subject need at least one A-Z letter, because they are used in file names')
+    wanted = [x.strip().lower() for x in a.paths.split(',') if x.strip()]
+    paths = [k for k, v in lm.PATHS.items() if v['folder'] in wanted]
+    if not wanted or len(paths) != len(set(wanted)):
+        sys.exit('--paths takes any of: ' + ', '.join(v['folder'] for v in lm.PATHS.values()))
+    core, ref_lesson = check_core.reference_lesson()
+    ref_cfg = lm.read_json(os.path.join(lm.ROOT, core['reference'], 'topic.json'))
+    need = core['core_files'] + ['index.html'] + ([core['optional_libraries'][a.with_lib]] if a.with_lib else [])
+    absent = [r for r in need if not os.path.exists(os.path.join(ref_lesson, r))]
+    if absent:
+        sys.exit('The reference lesson is incomplete. Missing: ' + ', '.join(absent))
+    for k in paths:
+        d = os.path.join(lm.ROOT, a.dir, 'p%02d' % a.part, lm.PATHS[k]['folder'])
+        if os.path.exists(d):
+            sys.exit('%s already exists; nothing was changed' % d)
 
-    ss = a.subject_short or a.subject[:3]
-    code = 'ch%d_t%d' % (a.chapter, a.topic)
-    tw = words(a.title)
-    m = {
-        'CLASS_LABEL': 'Class %d %s' % (a.cls, a.subject),
-        'CHAPTER': str(a.chapter), 'TOPIC': str(a.topic),
-        'TITLE': a.title, 'TITLE_JS': js_str(a.title),
-        'CODE': code,
-        'CRUMB': js_str('Class %d %s · Ch %d' % (a.cls, a.subject, a.chapter)),
-        'KICKER': js_str('Class %d · %s · Chapter %d · Topic %d' % (a.cls, a.subject, a.chapter, a.topic)),
-        'CHECKPOINT_ID': 'CH%d-T%02d-PC' % (a.chapter, a.topic),
-    }
-    topic_file = 'topic%d.js' % a.topic
-    cfg = {
-        'code': code, 'class': a.cls, 'subject': a.subject, 'subject_short': ss, 'chapter': a.chapter, 'topic': a.topic,
-        'title': a.title, 'lms_version': '1.2', 'lesson_dir': 'lesson', 'topic_file': topic_file,
-        'manifest_id': 'MM_C%d_%s_Ch%d_T%d_%s_Video' % (a.cls, ss, a.chapter, a.topic, tw),
-        'package_title': 'Class %d %s: %s (video lesson) - Chapter %d, Topic %d' % (a.cls, a.subject, a.title, a.chapter, a.topic),
-        'zip_name': 'C%d_%s_Ch%d_T%d_%s_SCORM12.zip' % (a.cls, a.subject, a.chapter, a.topic, tw),
-        'mastery_score': 0, 'skip': ['contact.html'], 'reference_lesson': core['reference'], 'core_overrides': [],
-    }
-
-    lesson = os.path.join(dest, 'lesson')
-    for rel in core['core_files']:                       # 1. the shared core, byte for byte
-        s, d = os.path.join(ref_lesson, rel), os.path.join(lesson, rel)
-        os.makedirs(os.path.dirname(d), exist_ok=True)
-        shutil.copyfile(s, d)
-    if a.with_lib:
-        lib = os.path.join(ref_lesson, 'assets', a.with_lib + '.js')
-        if not os.path.exists(lib):
-            sys.exit('No drawing library %s in the reference lesson' % a.with_lib)
-        shutil.copyfile(lib, os.path.join(lesson, 'assets', a.with_lib + '.js'))
-
-    html = open(os.path.join(ref_lesson, 'index.html'), encoding='utf-8').read()   # 2. index.html
-    html = re.sub(r'<title>.*?</title>', lambda _: '<title>%s · Class %d %s · Ch %d</title>' % (a.title, a.cls, a.subject, a.chapter), html, 1)
-    html = re.sub(r'aria-label="[^"]*: interactive video lesson"', lambda _: 'aria-label="%s: interactive video lesson"' % a.title, html, 1)
-    html = re.sub(r"<script>window\.TOPIC=\{[^}]*\};</script>", lambda _: "<script>window.TOPIC={code:'%s',cls:%d};</script>" % (code, a.cls), html, 1)
-    html = html.replace('assets/%s' % ref_cfg['topic_file'], 'assets/%s' % topic_file)
-    for lib in ('circuit',):                             # drawing libraries are optional, per topic
-        if lib != a.with_lib:
-            html = re.sub(r'<script src="assets/%s\.js"></script>\n' % lib, '', html)
-    open(os.path.join(lesson, 'index.html'), 'w', encoding='utf-8', newline='').write(html)
-
-    tpl = open(os.path.join(HERE, 'templates', 'topic.js.tpl'), encoding='utf-8').read()          # 3. starter lesson
-    open(os.path.join(lesson, 'assets', topic_file), 'w', encoding='utf-8', newline='').write(fill(tpl, m))
-    open(os.path.join(lesson, 'assets', 'figs.js'), 'w', encoding='utf-8', newline='').write(
-        '/* Figures for %s. Each figure is a function that returns an SVG string on a 1200 x 800 canvas, built from\n'
-        '   pictures in the project image library (assets/img/). Register them as window.FIG.<name>. */\n'
-        '(function(){var A=window.ART,FG=window.FIG={};})();\n' % a.title)
-    os.makedirs(os.path.join(lesson, 'assets', 'audio'), exist_ok=True)
-    open(os.path.join(lesson, 'assets', 'audio', 'narration.js'), 'w', encoding='utf-8', newline='').write('var NARRATION = {};\n')
-    os.makedirs(os.path.join(dest, 'narration'), exist_ok=True)
-    json.dump(cfg, open(os.path.join(dest, 'topic.json'), 'w', encoding='utf-8'), indent=2)
-    rp = open(os.path.join(HERE, 'templates', 'REFERENCE_PACK.md.tpl'), encoding='utf-8').read()
-    open(os.path.join(dest, 'REFERENCE_PACK.md'), 'w', encoding='utf-8', newline='').write(fill(rp, m))
-
-    print('Created %s' % dest)
-    print('  topic.json, REFERENCE_PACK.md, lesson/ (core copied unchanged from %s)' % core['reference'])
-    print('Next:  1) write lesson/assets/%s  2) add pictures to lesson/assets/img (project library only)' % topic_file)
-    print('       3) python tools/make_voice.py --topic %s --provider edge   4) python tools/check_core.py --topic %s' % (a.dir, a.dir))
+    base = '%s/p%02d' % (a.dir, a.part)
+    print('Created %s' % os.path.join(lm.ROOT, a.dir, 'p%02d' % a.part))
+    for k in paths:
+        _, ids = make_package(a, k, core, ref_lesson, ref_cfg)
+        print('  %-11s %s' % (lm.PATHS[k]['folder'], ids['package_id']))
+    one = '%s/%s' % (base, lm.PATHS[paths[0]]['folder'])
+    print('''
+Next, for each package folder (example: %s)
+  1. Fill SCRIPT.md, and get it approved
+  2. Write lesson/assets/%s from the script; add approved pictures to lesson/assets/img and ASSET_INVENTORY.md
+  3. python tools/build_zip.py --topic %s --allow-placeholders --allow-silent     (shows what is left to do)
+  4. python tools/make_voice.py --topic %s --provider edge
+  5. Test it in a browser with tools/mock_lms.html
+Then, for the whole topic
+  6. python tools/check_topic.py --topic %s''' % (one, 'topic%d.js' % a.topic, one, one, a.dir))
 
 
 if __name__ == '__main__':

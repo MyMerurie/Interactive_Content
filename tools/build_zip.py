@@ -1,112 +1,38 @@
-"""Builds the SCORM 1.2 package for ONE topic from its topic.json.
+"""Builds the SCORM 1.2 zip for ONE package from its topic.json, and refuses to build one that breaks the rules.
 
-Usage:  python tools/build_zip.py --topic electricity [--allow-silent] [--allow-placeholders]
+Usage:  python tools/build_zip.py --topic <package folder> [--allow-placeholders] [--allow-silent]
 
-Reads  <topic>/topic.json  (identifiers, titles, zip name, mastery score, files to skip)
-Writes <topic>/<zip_name>, then validates it with scorm_validate.py and fails on any error.
+Reads  <folder>/topic.json   identifiers, titles, zip name, mastery score, files to skip
+Writes <folder>/<zip_name>   the manifest is generated, never written by hand
 
-Gates (a build stops unless the flag is given):
-  * placeholders: the text TODO-TOPIC anywhere in the lesson means unfinished scaffold content
-        (--allow-placeholders to build a work-in-progress package)
-  * narration: every line in narration/narration_script.json needs a clip listed in assets/audio/narration.js
-        (--allow-silent to build before the voice has been generated)
+A release build stops on any of these
+  placeholders  TODO-TOPIC anywhere in the lesson or topic.json
+  content       check_lesson.py finds an error (IDs, NCERT record, screens, instructions, feedback, pictures)
+  narration     a line has no clip, a clip has no line, or a listed clip file is missing
+  time          the learner would need more than 10 minutes (check_time.py)
+  structure     scorm_validate.py finds an error in the finished zip
+
+Work in progress: --allow-placeholders prints content problems as a to-do list, and --allow-silent builds before the
+voice exists. Either one writes <name>_WIP.zip, so an unfinished package cannot be mistaken for a release.
+
+The new zip replaces the old one only after it has passed: a failed build never destroys the last good package.
 Never zip a package by hand and never edit imsmanifest.xml: change topic.json or this script and rebuild."""
 import argparse
-import json
 import os
-import re
 import sys
 import zipfile
 from xml.sax.saxutils import escape
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
-import scorm_validate  # noqa: E402
+import check_lesson
+import check_time
+import lesson_model as lm
+import scorm_validate
 
-DEV_EXT = ('.py', '.md', '.map', '.bak')
+DEV_EXT = ('.py', '.md', '.map', '.bak', '.tpl', '.psd', '.part')
+OS_FILES = ('thumbs.db', 'desktop.ini')
 TEXT_EXT = ('.html', '.js', '.css', '.json', '.xml', '.txt')
-
-
-def load_cfg(topic_dir):
-    p = os.path.join(topic_dir, 'topic.json')
-    if not os.path.exists(p):
-        sys.exit('No topic.json in %s' % topic_dir)
-    cfg = json.load(open(p, encoding='utf-8'))
-    for k in ('code', 'title', 'manifest_id', 'package_title', 'zip_name', 'lesson_dir', 'topic_file'):
-        if not cfg.get(k):
-            sys.exit('topic.json is missing "%s"' % k)
-    if str(cfg.get('lms_version', '1.2')) != '1.2':
-        sys.exit('This builder produces SCORM 1.2 only (topic.json lms_version=%s)' % cfg.get('lms_version'))
-    return cfg
-
-
-def collect(lesson, skip):
-    files = []
-    for d, dirs, fs in os.walk(lesson):
-        dirs[:] = [x for x in dirs if not x.startswith('.')]
-        for f in fs:
-            rel = os.path.relpath(os.path.join(d, f), lesson).replace('\\', '/')
-            if f.startswith('.') or f in skip or rel in skip or f.endswith(DEV_EXT):
-                continue
-            files.append(rel)
-    return sorted(files)
-
-
-def gate_placeholders(lesson, files):
-    hits = []
-    for rel in files:
-        if rel.endswith(TEXT_EXT):
-            with open(os.path.join(lesson, rel), encoding='utf-8', errors='replace') as f:
-                if 'TODO-TOPIC' in f.read():
-                    hits.append(rel)
-    return hits
-
-
-def gate_narration(topic_dir, lesson):
-    script = os.path.join(topic_dir, 'narration', 'narration_script.json')
-    nar = os.path.join(lesson, 'assets', 'audio', 'narration.js')
-    if not os.path.exists(script):
-        return ['narration/narration_script.json is missing (run tools/make_voice.py)']
-    if not os.path.exists(nar):
-        return ['assets/audio/narration.js is missing (run tools/make_voice.py)']
-    lines = json.load(open(script, encoding='utf-8'))
-    have = set(re.findall(r'"([^"]+)":\s*\{"file"', open(nar, encoding='utf-8').read()))
-    missing = [k for k in lines if k not in have]
-    stale = [k for k in have if k not in lines]
-    out = []
-    if missing:
-        out.append('%d narration line(s) have no clip, e.g. %s (run tools/make_voice.py)' % (len(missing), ', '.join(missing[:4])))
-    if stale:
-        out.append('%d clip(s) belong to lines that no longer exist, e.g. %s' % (len(stale), ', '.join(stale[:4])))
-    return out
-
-
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument('--topic', required=True, help='topic folder that contains topic.json')
-    ap.add_argument('--allow-silent', action='store_true')
-    ap.add_argument('--allow-placeholders', action='store_true')
-    a = ap.parse_args()
-    topic_dir = os.path.abspath(a.topic)
-    cfg = load_cfg(topic_dir)
-    lesson = os.path.join(topic_dir, cfg['lesson_dir'])
-    out = os.path.join(topic_dir, cfg['zip_name'])
-    files = collect(lesson, set(cfg.get('skip', [])))
-    if 'index.html' not in files:
-        sys.exit('lesson has no index.html')
-
-    problems = []
-    ph = gate_placeholders(lesson, files)
-    if ph and not a.allow_placeholders:
-        problems.append('unfinished scaffold text (TODO-TOPIC) in: %s' % ', '.join(ph))
-    if not a.allow_silent:
-        problems += gate_narration(topic_dir, lesson)
-    if problems:
-        sys.exit('BUILD STOPPED:\n  - ' + '\n  - '.join(problems))
-
-    res = ''.join('      <file href="%s"/>\n' % escape(f, {'"': '&quot;'}) for f in files)
-    man = '''<?xml version="1.0" encoding="UTF-8"?>
-<manifest identifier="%(mid)s" version="1.0"
+MANIFEST = '''<?xml version="1.0" encoding="UTF-8"?>
+<manifest identifier="%(mid)s" version="%(version)s"
   xmlns="http://www.imsproject.org/xsd/imscp_rootv1p1p2"
   xmlns:adlcp="http://www.adlnet.org/xsd/adlcp_rootv1p2"
   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -126,26 +52,113 @@ def main():
 %(files)s    </resource>
   </resources>
 </manifest>
-''' % {'mid': escape(cfg['manifest_id'], {'"': '&quot;'}), 'title': escape(cfg['package_title']),
-       'mastery': int(cfg.get('mastery_score', 0)), 'files': res}
+'''
 
-    if os.path.exists(out):
-        os.remove(out)
-    with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
-        z.writestr('imsmanifest.xml', man)
-        for f in files:
-            z.write(os.path.join(lesson, f), f)
 
-    errs, warns = scorm_validate.validate(out)
-    for w in warns:
-        print('WARNING', w)
-    for e in errs:
-        print('ERROR  ', e)
-    if errs:
-        os.remove(out)
-        sys.exit('BUILD FAILED validation (%d error(s)); the zip was removed.' % len(errs))
+def collect(lesson, skip):
+    """Every file that ships, as sorted paths relative to the lesson folder."""
+    files = []
+    for d, dirs, fs in os.walk(lesson):
+        dirs[:] = [x for x in dirs if not x.startswith('.')]
+        for n in fs:
+            rel = os.path.relpath(os.path.join(d, n), lesson).replace('\\', '/')
+            if n.startswith('.') or n in skip or rel in skip or n.lower() in OS_FILES or n.lower().endswith(DEV_EXT):
+                continue
+            files.append(rel)
+    return sorted(files)
+
+
+def gate_placeholders(topic_dir, lesson, files, f):
+    hits = [r for r in files if r.endswith(TEXT_EXT) and lm.TODO in lm.read_text(os.path.join(lesson, r))]
+    if lm.TODO in lm.read_text(os.path.join(topic_dir, 'topic.json')):
+        hits.append('topic.json')
+    if hits:
+        f.error('26.5', 'unfinished scaffold text (%s) in: %s' % (lm.TODO, ', '.join(hits)))
+
+
+def gate_narration(topic_dir, cfg, data, f):
+    """The lesson file is read afresh, so an edited line is caught even if the saved script is out of date."""
+    lines, clips = lm.narration_lines(data), lm.read_clips(topic_dir, cfg)
+    if clips is None:
+        f.error('7.1', 'assets/audio/narration.js is missing (run tools/make_voice.py)')
+        return
+    saved = os.path.join(topic_dir, 'narration', 'narration_script.json')
+    if not os.path.exists(saved):
+        f.error('7.1', 'narration/narration_script.json is missing (run tools/make_voice.py)')
+    else:
+        old = lm.read_json(saved)
+        changed = [k for k in lines if k in old and old[k] != lines[k]]
+        if changed:
+            f.error('18, rule 21', '%d line(s) changed after they were voiced, e.g. %s (run tools/make_voice.py)' % (len(changed), ', '.join(changed[:4])))
+    audio = os.path.join(topic_dir, cfg['lesson_dir'], 'assets', 'audio')
+    missing = [k for k in lines if k not in clips]
+    stale = [k for k in clips if k not in lines]
+    gone = [c['file'] for c in clips.values() if not os.path.exists(os.path.join(audio, c['file']))]
+    if missing:
+        f.error('7.1', '%d narration line(s) have no clip, e.g. %s (run tools/make_voice.py)' % (len(missing), ', '.join(missing[:4])))
+    if stale:
+        f.error('7.1', '%d clip(s) belong to lines that no longer exist, e.g. %s' % (len(stale), ', '.join(stale[:4])))
+    if gone:
+        f.error('7.1', '%d clip file(s) are listed but missing, e.g. %s' % (len(gone), ', '.join(gone[:4])))
+    used = os.path.join(topic_dir, 'narration', 'voice_used.json')
+    if not cfg['_legacy'] and os.path.exists(used) and lm.read_json(used).get('role') != 'canonical':
+        f.warn('27.5', 'voiced with the stand-in voice, not the canonical MyMercurie voice')
+
+
+def main():
+    lm.utf8_output()
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('--topic', required=True, help='package folder that contains topic.json')
+    ap.add_argument('--allow-silent', action='store_true', help='work in progress: build before the voice exists')
+    ap.add_argument('--allow-placeholders', action='store_true', help='work in progress: content problems become a to-do list')
+    a = ap.parse_args()
+    topic_dir = os.path.abspath(a.topic)
+    cfg = lm.load_cfg(topic_dir)
+    lesson = os.path.join(topic_dir, cfg['lesson_dir'])
+    files = collect(lesson, set(cfg.get('skip', [])))
+    if 'index.html' not in files:
+        sys.exit('lesson has no index.html')
+    data = lm.read_lesson(topic_dir)
+
+    content, voice = lm.Findings(), lm.Findings()
+    gate_placeholders(topic_dir, lesson, files, content)
+    check_lesson.check(topic_dir, cfg, data, content)
+    if not cfg['_legacy']:
+        check_time.check(topic_dir, cfg, data, findings=content)
+    gate_narration(topic_dir, cfg, data, voice)
+    content.show(downgrade=a.allow_placeholders)
+    voice.show(downgrade=a.allow_silent)
+    if (content.errors and not a.allow_placeholders) or (voice.errors and not a.allow_silent):
+        sys.exit('BUILD STOPPED: fix the errors above. Nothing was written; an earlier zip, if there is one, is unchanged.')
+
+    wip = a.allow_placeholders or a.allow_silent
+    name = cfg['zip_name'].replace('.zip', '_WIP.zip') if wip else cfg['zip_name']
+    out, tmp = os.path.join(topic_dir, name), os.path.join(topic_dir, '.build_' + name)
+    q = {'"': '&quot;'}
+    man = MANIFEST % {
+        'mid': escape(cfg['manifest_id'], q), 'version': escape(str(cfg.get('package_version', '1.0')), q),
+        'title': escape(cfg['package_title']), 'mastery': int(cfg.get('mastery_score', 0)),
+        'files': ''.join('      <file href="%s"/>\n' % escape(x, q) for x in files)}
+    try:
+        with zipfile.ZipFile(tmp, 'w', zipfile.ZIP_DEFLATED) as z:
+            z.writestr('imsmanifest.xml', man)
+            for x in files:
+                z.write(os.path.join(lesson, x), x)
+        errs, warns = scorm_validate.validate(tmp)
+        for w in warns:
+            print('WARNING', w)
+        for e in errs:
+            print('ERROR  ', e)
+        if errs:
+            sys.exit('BUILD FAILED validation (%d error(s)). An earlier zip, if there is one, is unchanged.' % len(errs))
+        os.replace(tmp, out)
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
     print('Built %s: %d KB, %d files, validator clean%s' % (
-        cfg['zip_name'], os.path.getsize(out) // 1024, len(files) + 1, ' (%d warning(s))' % len(warns) if warns else ''))
+        name, os.path.getsize(out) // 1024, len(files) + 1, ' (%d warning(s))' % len(warns) if warns else ''))
+    if wip:
+        print('Work in progress only: do not upload this file.')
 
 
 if __name__ == '__main__':

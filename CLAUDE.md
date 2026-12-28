@@ -24,6 +24,7 @@ All additions are marked **[ADDED v1.5]** and amendments **[AMENDED v1.5]**. Not
 | 27.8 End screen | Amendment note: when a topic is split into parts, "next topic" shows the next part |
 | 27.10 Mascot | Amendment note: pointer to 28.4 |
 | Table of contents | Section 28 added |
+| 7.1, 7.4, 17.1, 24, 26.2, 26.4 | Tool descriptions updated on 2026-12-28 to match the tools, which now enforce the version 1.5 rules. No rule changed |
 
 
 ---
@@ -31,12 +32,12 @@ All additions are marked **[ADDED v1.5]** and amendments **[AMENDED v1.5]**. Not
 ## Quick start: a new topic from this document and a reference package
 
 1. Give the author or assistant **this document**, the **reference topic as a source folder** (`electricity/`), the shared `tools/`, the new topic's **script and curriculum**, and the **project images**. The package zip alone is not enough (Section 26.1).
-2. Scaffold: `python tools/new_topic.py --dir <folder> --class <n> --subject <Name> --chapter <n> --topic <n> --title "<title>"`.
-3. Write the lesson to the **design and methodology in Section 27**, then voice and build: `python tools/make_voice.py --topic <folder> --provider edge`.
-4. Check: `python tools/check_core.py --topic <folder>`, the validator (run by the build), the path crawl and mock-LMS run (Section 17).
+2. Scaffold: `python tools/new_topic.py --dir <folder> --class <n> --subject <Name> --chapter <n> --topic <n> --title "<exact NCERT heading>"`. This creates three packages: `<folder>/p01/core`, `accelerate` and `intensive`.
+3. Write the lesson to the **design and methodology in Section 27**, then voice and build each package: `python tools/make_voice.py --topic <package folder> --provider edge`.
+4. Check: `python tools/check_topic.py --topic <folder>` for all packages together, then the browser test `tools/mock_lms.html` for each package (Section 17).
 5. Fill the **Reference Pack** (Section 1.6) and the PR checklist (Section 20).
 
-What you get: the **same engine, look, voice approach, three learning paths, SCORM bridge and package standard**, with the new topic's own content. What you still do by hand: the content, the picture choices and the review (Section 26.7).
+What you get: the **same engine, look, voice approach, SCORM bridge and package standard, in three independent packages**, with the new topic's own content. What you still do by hand: the content, the picture choices and the review (Section 26.7).
 
 ---
 
@@ -94,7 +95,7 @@ Give every current and future developer one place that says how SCORM functional
 
 ### 1.2 In scope
 - The lesson source under `electricity/lesson/` and its SCORM bridge `electricity/lesson/assets/scorm12.js`.
-- The shared build tooling under `tools/` (`new_topic.py`, `build_zip.py`, `make_voice.py`, `extract_lines.js`, `scorm_validate.py`, `check_core.py`, `core.json`) and each topic's `topic.json`.
+- The shared build tooling under `tools/` (`new_topic.py`, `build_zip.py`, `make_voice.py`, `extract_lines.js`, `scorm_validate.py`, `check_core.py`, `check_lesson.py`, `check_time.py`, `check_topic.py`, `mock_lms.html`, `core.json`, `voice.json`, `timing.json`; details in `tools/README.md`) and each package's `topic.json`.
 - The package format (`imsmanifest.xml`, zip layout) and the lesson ↔ host messages (`mm:*`).
 - Every future lesson that reuses this engine (for example Topic 2 of Chapter 11).
 
@@ -230,7 +231,7 @@ Because this target differs from the existing single-package/three-tier referenc
  │ assets/kit.js, kitx.js  activity templates (K.*) · assets/topic1.js  the lesson content │
  │ assets/figs.js, circuit.js, art.js, mascot.js   visuals · assets/audio/*  narration     │
  └────────────────────────────────────────────────────────────────────────────────────────┘
- Build time (not shipped logic): tools/new_topic.py · build_zip.py · make_voice.py · extract_lines.js · scorm_validate.py · check_core.py
+ Build time (not shipped logic): tools/new_topic.py · build_zip.py · make_voice.py · extract_lines.js · scorm_validate.py · check_*.py · mock_lms.html
 ```
 
 | Layer | Owns | Must not |
@@ -249,7 +250,7 @@ Because this target differs from the existing single-package/three-tier referenc
 | 1 | Author edits lesson source | `electricity/lesson/` | `contact.html` is a dev-only figure sheet |
 | 2 | Narration lines extracted from the lesson file | `tools/extract_lines.js` → `narration/narration_script.json` | Keeps voice and captions identical |
 | 3 | Clips generated, durations measured | `tools/make_voice.py` → `assets/audio/*.mp3`, `assets/audio/narration.js` | Edge TTS stand-in today; Amazon Polly "Kajal" when AWS credentials exist |
-| 4 | Package built | `tools/build_zip.py --topic <dir>` | Writes `imsmanifest.xml` from `topic.json` + all lesson files; blocks on placeholders and missing narration; runs `scorm_validate.py` and removes the zip if it has errors |
+| 4 | Package built | `tools/build_zip.py --topic <dir>` | Writes `imsmanifest.xml` from `topic.json` + all lesson files; blocks on placeholders and missing narration; checks the lesson rules and the 10-minute limit; runs `scorm_validate.py`; a failed build leaves the last good zip in place |
 | 5 | **Upload / extraction / registration** | **Outside this workspace** | Done by hand by the project owner in an external SCORM player/uploader. **[TBC]** which LMS or viewer the platform will use in production |
 | 6 | Launch | LMS opens `index.html` | `index.html` sets `window.TOPIC={code:…}`, loads `scorm12.js` first, then the engine |
 | 7 | Runtime init | `boot.js` → `SCORM.init()` | Finds `window.API`, `LMSInitialize`, sets `incomplete` if blank |
@@ -401,13 +402,16 @@ C10_Science_Ch11_T1_Electric_Current_and_Circuit_SCORM12.zip
 
 ## 7. Package processing and validation
 
-### 7.1 Build-time processing **[EXISTING]** — `tools/build_zip.py --topic <topic folder>`
-1. Read `<topic>/topic.json` (identifiers, titles, zip name, `mastery_score`, `skip`). Stop if `lms_version` is not `1.2`.
-2. Walk `<topic>/lesson/`; skip dot-files and dot-folders, `*.py *.md *.map *.bak`, and the names in `topic.json` `skip` (reference topic: `contact.html`).
-3. **Gate — placeholders:** stop if the text `TODO-TOPIC` remains in any lesson file (`--allow-placeholders` builds a work-in-progress package).
-4. **Gate — narration:** stop unless every line in `narration/narration_script.json` has a clip in `assets/audio/narration.js`, and no clip belongs to a deleted line (`--allow-silent` builds before the voice exists).
-5. Generate `imsmanifest.xml` from `topic.json` (title and identifier XML-escaped, every shipped file declared including `index.html`), write it first, then every file, `ZIP_DEFLATED`.
-6. Run `tools/scorm_validate.py` on the result. Any **error** deletes the zip and fails the build; warnings are printed.
+### 7.1 Build-time processing **[EXISTING]** — `tools/build_zip.py --topic <package folder>`
+1. Read `<package>/topic.json` (identifiers, path, NCERT record, titles, zip name, `package_version`, `mastery_score`, `skip`). Stop if `lms_version` is not `1.2`.
+2. Walk `<package>/lesson/`; skip dot-files and dot-folders, dev files (`*.py *.md *.map *.bak` and similar), operating-system files, and the names in `topic.json` `skip` (reference topic: `contact.html`).
+3. **Gate — placeholders:** stop if the text `TODO-TOPIC` remains in any lesson file or in `topic.json`.
+4. **Gate — content:** stop on any error from `check_lesson.py` (IDs, NCERT record, screen pattern, instructions, feedback, picture inventory) or `check_time.py` (10 minutes).
+5. **Gate — narration:** stop unless every line in the lesson file has a clip, no line changed after it was voiced, and no clip belongs to a deleted line.
+6. Generate `imsmanifest.xml` from `topic.json` (values XML-escaped, every shipped file declared including `index.html`), write it first, then every file, `ZIP_DEFLATED`.
+7. Run `tools/scorm_validate.py` on the result. Any **error** fails the build; warnings are printed. The new zip replaces the old one only after it passes, so a failed build never destroys the last good package.
+
+`--allow-placeholders` and `--allow-silent` are for work in progress only. They write `<name>_WIP.zip`, which must not be uploaded. The reference lesson predates version 1.5: gate 4 and the `topic.json` part of gate 3 do not apply to it, and it still builds the same package.
 
 Never zip by hand and never edit a manifest: change `topic.json` or the tool, then rebuild. The tools are shared by every topic; a topic must not carry its own copy (rule 25, 27).
 
@@ -431,8 +435,10 @@ Exit code 1 on errors. Run it with `python -I` when the zip is untrusted. It is 
 
 | Level | Check |
 |---|---|
-| Error | unsafe entry names (`..`, absolute, drive letter, backslash); `imsmanifest.xml` not at the root or not well-formed; `schemaversion` not `1.2`; names differing only by case; resource without a valid `adlcp:scormtype`; launch file missing; declared-but-missing files; duplicate identifiers; an item pointing at an unknown resource; external `http(s)` references in `index.html` or CSS (the package must be self-contained) |
-| Warning | launch file not declared; files in the zip not declared; dev/build artefacts shipped; more than 5 MB uncompressed |
+| Error: zip | damaged or unreadable; unsafe entry names (`..`, absolute, drive letter, backslash); links; more than 2000 files or 200 MB unpacked (safety limits set in the tool); duplicate names or names differing only by case; file names that break P5 |
+| Error: manifest | not at the root, not well-formed or containing a DOCTYPE; schema or version not ADL SCORM 1.2; SCORM 2004 namespaces; default organization, item count, SCO count, titles, `masteryscore` or identifiers not as in Section 6; launch file not `index.html`, missing or undeclared; files declared but missing, or shipped but undeclared |
+| Error: content | external or absolute references, or references that do not match a file exactly (P3, P4, P6); SCORM 2004 names; LMS calls outside `scorm12.js`; `eval`, `new Function`, `document.write`; wrong first or last script (16.4) |
+| Warning | dev/build artefacts shipped; more than 5 MB uncompressed; zip name without `_SCORM12`; external addresses in scripts |
 
 Verified on 2026-12-22: the rebuilt reference package gives `0 error(s), 0 warning(s)`; the v1.0 package gave warnings for `index.html` undeclared and `.cache.json` shipped.
 
@@ -800,8 +806,8 @@ Each file opens with a one-line purpose comment (existing practice). Explain *wh
 - **No automated tests and no CI in `poc/`.** The folder is not under version control.
 - **Baselines are per topic.** The counts below belong to the reference implementation (Ch 11 T1). Every new topic records its own counts in its Reference Pack and uses them as its regression baseline.
 - Test hooks built into the engine: `E._solve()` (completes the current hands-on moment), `E._solveAct()` (completes the current activity), `MMTopic.timeline()`, `MMTopic.getState()`, `MMTopic.begin(tier)`, `MMTopic.seek(t)`.
-- During development the lesson was crawled in the browser by scripts that seek to every hands-on moment and activity and solve it. Last verified counts: **Core 9 moments / 5 activities, Intensive 7 / 7, Accelerate 11 / 7**, no console errors, no `undefined`/`NaN` text, narrator never visible during interactions. Those scripts were not saved to the repository. **[DEBT]** TD-02.
-- Manifest/zip validation (`tools/scorm_validate.py`, run by every build) and the placeholder, narration and core checks (`build_zip.py`, `check_core.py`).
+- During development the lesson was crawled in the browser by scripts that seek to every hands-on moment and activity and solve it. Last verified counts: **Core 9 moments / 5 activities, Intensive 7 / 7, Accelerate 11 / 7**, no console errors, no `undefined`/`NaN` text, narrator never visible during interactions. Those scripts were not saved; since 2026-12-28 `tools/mock_lms.html` repeats the crawl and the mock-LMS run for one package and reports the counts. It is started by hand, so TD-02 (automated tests) stays open.
+- Manifest/zip validation (`tools/scorm_validate.py`, run by every build) the placeholder, content, time and narration gates (`build_zip.py`), and the core and whole-topic checks (`check_core.py`, `check_topic.py`).
 
 ### 17.2 Mandatory tests for any SCORM-related change **[MANDATORY]**
 
@@ -1054,7 +1060,7 @@ These are findings, **not rules**. They describe the code as inspected on 2026-1
 | ID | Finding | Evidence | Impact | Suggested fix **[PROPOSED]** |
 |---|---|---|---|---|
 | TD-01 | `poc/` is not under version control | `git rev-parse` fails; the unpacked folder `electricity/C10_…_SCORM12/` duplicates the zip | No history, no review, no CI | `git init`; remove the duplicate folder; ignore built zips or keep them in releases |
-| TD-02 | No automated tests; crawl scripts not saved | No test files | Regressions found by hand | Save the crawl as a Playwright test (the `MyMercurie/tests/activities` project already uses Playwright) |
+| TD-02 | No automated tests in CI; the crawl is started by hand | `tools/mock_lms.html` | Regressions found by hand | Save the crawl as a Playwright test (the `MyMercurie/tests/activities` project already uses Playwright) |
 | TD-03 | ~~Launch file `index.html` not listed as a `<file>`~~ | **Resolved v1.2** in `tools/build_zip.py` | — | — |
 | TD-04 | ~~Build cache `.cache.json` shipped~~ | **Resolved v1.2** (dot-files never ship) | — | — |
 | TD-05 | `cmi.interactions.n.type='other'` is not a 1.2 value | `scorm12.js`, `kit.js` | Possible LMS rejection | Use a valid 1.2 type |
@@ -1079,7 +1085,7 @@ These are findings, **not rules**. They describe the code as inspected on 2026-1
 
 ## 24. Enforcement: making the standards actionable
 
-A document does not enforce anything. Items marked **[EXISTING]** are built (the package validator, the core-drift check and the placeholder/narration gates in `tools/`); everything else is a recommendation, sized to the repository, and is not implemented until requested.
+A document does not enforce anything. Items marked **[EXISTING]** are built (the package validator, the core-drift check, the build gates, the whole-topic check and the browser test page in `tools/`); everything else is a recommendation, sized to the repository, and is not implemented until requested.
 
 ### 24.1 Today's reality
 `poc/` has no git, no CI, no tests. The nearby `MyMercurie/.github/workflows/` holds deployment workflows only (`deploy-backend|frontend|ai-{qe,uat,prod}.yml`, start/stop services) — conventions to mirror, not SCORM checks. `MyMercurie/tests/activities` is a Playwright + TypeScript project that can host a lesson smoke test.
@@ -1093,8 +1099,9 @@ A document does not enforce anything. Items marked **[EXISTING]** are built (the
 | E2a | Reference Pack check | CI step that fails when the PR body has no filled `## Reference Pack` section, or cites a `REF-` id missing from 25.2, or lists no reference lesson for a new topic | Pack present, ids valid | Zero failures; reviewers see the pack first |
 | E3 **[EXISTING]** | Package validator | `tools/scorm_validate.py` (run by `build_zip.py`) | Run on every build and in CI | Zero errors; warnings = a reviewed list |
 | E3a **[EXISTING]** | Core-drift check | `tools/check_core.py --topic <dir>` | Every shared core file identical to the reference, or an approved ADR override | Exit code 0; add as a required CI step |
-| E4 | Mock-LMS contract test | Playwright (reuse `MyMercurie/tests/activities` setup) | Call sequence equals 17.4; `suspend_data` valid JSON < 4000 | Passes for paths I, C, A |
-| E5 | Lesson crawl | Same Playwright project, using `E._solve` / `E._solveAct` | Counts per path 9/5, 7/7, 11/7; zero console errors; no `undefined`/`NaN` | Green on every PR |
+| E3b **[EXISTING]** | Whole-topic check | `tools/check_topic.py --topic <topic folder>` | Three packages per part, content rules, 10 minutes, one voice, unique IDs, complete Reference Pack | Exit code 0 |
+| E4 | Mock-LMS contract test | `tools/mock_lms.html` by hand today **[EXISTING]**; in CI **[PROPOSED]**: Playwright (reuse `MyMercurie/tests/activities` setup) | Call sequence equals 17.4; `suspend_data` valid JSON < 4000 | Passes for paths I, C, A |
+| E5 | Lesson crawl | As E4: by hand today **[EXISTING]**; in CI **[PROPOSED]**: same Playwright project, using `E._solve` / `E._solveAct` | Counts per path 9/5, 7/7, 11/7; zero console errors; no `undefined`/`NaN` | Green on every PR |
 | E6 | Lint | ESLint with `ecmaVersion: 5` for `lesson/assets/*.js` | No `eval`, no `let/const`/arrows, no direct `window.API` outside `scorm12.js`, no `cmi.completion_status` | Zero errors |
 | E7 | Forbidden-string guard | A CI grep step | `API_1484_11`, `Initialize(` in 1.2 files; `cmi.` outside `scorm12.js` | Zero hits |
 | E8 | Compatibility run | SCORM Cloud test import (or the production player) | Launch, complete, resume, exit | Result attached to the release PR |
@@ -1141,7 +1148,7 @@ The canonical list a Reference Pack (Section 1.6) draws from. **A pack may cite 
 | REF-C2 | R-SRC | The topic's curriculum text and approved script (for Ch 11 T1: the NCERT Class 10 Science "Electricity" chapter and the supplied Topic 1 script) | Content | Per topic; the source file is named in the pack **[TBC: where source PDFs are kept]** |
 | REF-C3 | R-SRC | The topic narration script (`narration/narration_script.json`, generated from the lesson file) | Voice | Per topic |
 | REF-P1 | Implementation | `electricity/lesson/assets/scorm12.js`, `boot.js`, `engine.js` (persistence block), `kit.js` (`A.checkpoint`) | Bridge, resume, checkpoint | In the workspace |
-| REF-P2 | Implementation | `tools/new_topic.py`, `build_zip.py`, `make_voice.py`, `extract_lines.js`, `scorm_validate.py`, `check_core.py`, `core.json` (shared; `electricity/tools/*` are thin shims) | New-topic scaffold, package and voice build, validation | In the workspace |
+| REF-P2 | Implementation | `tools/`: the files listed in Section 26.4 (shared; `electricity/tools/*` are thin shims) | New-topic scaffold, package and voice build, validation | In the workspace |
 
 **Precedence when references disagree:** REF-S* (specification) → REF-D1 (this document) → REF-L* (reference lessons) → everything else. Disagreement is recorded in the pack and, if it exposes a defect, in Section 23.
 
@@ -1191,14 +1198,14 @@ If only the reference **zip** is available: unpack it into a new empty folder (c
 | # | Step | Command / action | Done when |
 |---|---|---|---|
 | 1 | **Read** | Sections 1.6, 8, 9, 16, 17 and 27 of this document | You can say what the three paths and the hands-on kinds are |
-| 2 | **Scaffold** | `python tools/new_topic.py --dir <folder> --class <n> --subject <Name> --chapter <n> --topic <n> --title "<Topic title>"` (add `--with circuit` only for a circuit-drawing topic) | The folder exists; `python tools/check_core.py --topic <folder>` says `clean` |
-| 3 | **Open the Reference Pack** | Fill `<folder>/REFERENCE_PACK.md` as you work (Section 1.6) | Every reference named |
-| 4 | **Plan the screens** | Map the script to screens using the pattern in 27.3, and decide, per screen, the picture, the hands-on and the activity | A list: screen id, chapter name, lines, picture, hands-on, activity, path variants |
-| 5 | **Write the lesson** | Edit `<folder>/lesson/assets/topic<N>.js` (starts as a working skeleton): `TOPIC` config, then scenes in order | No `TODO-TOPIC` left |
-| 6 | **Add pictures and figures** | Put optimised WebP/PNG from `Images/` into `lesson/assets/img/`; write figures in `lesson/assets/figs.js` that place those pictures (27.9) | Every visual is from the library |
-| 7 | **Voice and build** | `python tools/make_voice.py --topic <folder> --provider edge` (or `--provider polly` once AWS is set up). It extracts the script, voices changed lines, and builds the zip | `Built …zip … validator clean` |
-| 8 | **Check the core** | `python tools/check_core.py --topic <folder>` | `core check: clean` (any drift must be fixed in the reference first, then `--sync`) |
-| 9 | **Test** | Section 17: crawl paths I, C and A (reload the page between paths), mock-LMS run, resume, no console errors, no `undefined`/`NaN` text | Baseline recorded in the pack |
+| 2 | **Scaffold** | `python tools/new_topic.py --dir <folder> --class <n> --subject <Name> --chapter <n> --topic <n> --title "<Topic title>"` (add `--with circuit` only for a circuit-drawing topic, and `--part`/`--parts` for a split topic) | Three package folders exist: `<folder>/p01/core`, `accelerate`, `intensive`. Steps 3 to 9 are done in each one; `<package>` below means one of them |
+| 3 | **Open the Reference Pack** | Fill `<package>/REFERENCE_PACK.md` as you work (Section 1.6) | Every reference named |
+| 4 | **Plan the screens** | Fill `<package>/SCRIPT.md` (28.1), then map it to screens using the pattern in 27.3, and decide, per screen, the picture, the hands-on and the activity | A list: screen id, chapter name, lines, picture, hands-on, activity |
+| 5 | **Write the lesson** | Edit `<package>/lesson/assets/topic<N>.js` (starts as a working skeleton): `TOPIC` config, then scenes in order | No `TODO-TOPIC` left |
+| 6 | **Add pictures and figures** | Put optimised WebP/PNG from `Images/` into `lesson/assets/img/`; write figures in `lesson/assets/figs.js` that place those pictures (27.9); list each picture in `<package>/ASSET_INVENTORY.md` | Every visual is approved and listed |
+| 7 | **Voice and build** | `python tools/make_voice.py --topic <package> --provider edge` (or `--provider polly` once AWS is set up). It extracts the script, voices changed lines, and builds the zip | `Built …zip … validator clean` |
+| 8 | **Check everything** | `python tools/check_topic.py --topic <folder>` (includes the core check) | `0 error(s)`; any core drift must be fixed in the reference first, then `check_core.py --sync` |
+| 9 | **Test** | Section 17: open each package in `tools/mock_lms.html`: crawl, mock-LMS run, resume, no console errors, no `undefined`/`NaN` text | Baseline recorded in the pack |
 | 10 | **Close** | Fill the pack's baseline and evidence, tick the Section 20 checklist, open the pull request | Review |
 
 ### 26.3 What stays identical and what changes
@@ -1214,21 +1221,28 @@ If only the reference **zip** is available: unpack it into a new empty folder (c
 `kitx.js` also contains builders written for electricity (`K.slidersHand`, `K.switchHand`, `K.viewsHand`, `K.thinkHand`, `K.numericHand`). They are part of the core and may be used; a new subject that needs a new interaction **adds it to the reference core first** (Section 21), so every topic gets it, rather than editing a copy.
 
 ### 26.4 Tool reference
+Every option, check and message is explained in `tools/README.md`.
 
 | Tool | Purpose | Key options |
 |---|---|---|
-| `tools/new_topic.py` | Scaffold a topic from the reference | `--dir --class --subject --chapter --topic --title [--subject-short] [--with circuit] [--from]` |
-| `tools/extract_lines.js <folder>` | Print every narration line of a topic as JSON | called by `make_voice.py` |
-| `tools/make_voice.py --topic <folder>` | Voice every line, write `narration.js`, rebuild the zip | `--provider polly\|edge`, `--voice`, `--rate` (default +12 %), `--force` |
-| `tools/build_zip.py --topic <folder>` | Build and validate the package | `--allow-silent`, `--allow-placeholders` (work-in-progress only) |
+| `tools/new_topic.py` | Create the three packages of a topic (or of one part) from the reference | `--dir --class --subject --chapter --topic --title [--ncert-textbook --ncert-edition --ncert-chapter --ncert-pages] [--part --parts] [--paths] [--subject-short] [--with circuit]` |
+| `tools/make_voice.py --topic <package>` | Voice every changed line, write `narration.js`, build the zip | `--provider polly\|edge` (required until the canonical voice is approved), `--force`, `--no-build` |
+| `tools/build_zip.py --topic <package>` | Check, build and validate the package | `--allow-silent`, `--allow-placeholders` (work in progress only) |
+| `tools/check_lesson.py --topic <package>` | Authoring rules: IDs, NCERT record, screens, narration, instructions, feedback, pictures | run by the build |
+| `tools/check_time.py --topic <package>` | Estimate the learner's time and apply the 10-minute limit | `--detail`; run by the build |
+| `tools/check_core.py --topic <package>` | Detect a forked core | `--sync` restores drifted files |
+| `tools/check_topic.py --topic <folder>` | Release check: every package of the topic, then all of them against each other | `--draft` |
 | `tools/scorm_validate.py <zip>` | Validate a package | exit 1 on errors |
-| `tools/check_core.py --topic <folder>` | Detect a forked core | `--sync` restores drifted files |
+| `tools/mock_lms.html` | Browser test: strict mock LMS, crawl, resume, finish, refused saves, no LMS | open through a local server |
+| `tools/extract_lines.js <package>` | Print the narration lines as JSON | `--full` also prints scenes and activities |
+| `tools/voice.json` | The one voice profile and whether it is approved (27.5) | edit only through Section 21 |
+| `tools/timing.json` | Reading and response allowances for the time estimate (assumed values; correct them after timed runs) | — |
 | `tools/core.json` | Which files are the shared core, and which topic is the reference | edit only through Section 21 |
-| `<folder>/topic.json` | All per-topic package values | see Section 6 |
+| `<package>/topic.json` | All per-package values | see Section 6 |
 
 ### 26.5 Definition of done for a new topic
-1. `build_zip.py` produced a zip with **validator clean** and no `TODO-TOPIC` / missing-narration gate.
-2. `check_core.py` is **clean** (or each override has an approved ADR).
+1. `build_zip.py` produced a release zip (not `_WIP`) for each package with **validator clean**.
+2. `check_topic.py` reports **0 errors** (each core override has an approved ADR).
 3. Each of the three independent packages (CORE, ACCELERATE and INTENSIVE) runs end to end and is tested separately; record the relevant counts as the topic's baseline; no console errors; no `undefined`/`NaN`; the narrator is never visible during a hands-on moment or activity.
 4. Mock-LMS run shows the standard sequence (17.4) and `completed` after **Finish topic**; resume works; worst-case `suspend_data` measured.
 5. The concept index works in all three independent packages, with consistent concept numbering and titles across CORE, ACCELERATE and INTENSIVE (27.13).
@@ -1321,7 +1335,7 @@ Mechanics: a scene is limited to paths with `tiers:['I']` etc.; a hands-on with 
 - Do not select a different voice for CORE, ACCELERATE or INTENSIVE. Do not change voices to make one pathway sound younger, more advanced or more remedial. Differentiate the instructional writing, not the speaker identity.
 - Choose and approve the canonical voice once using a representative sample containing explanations, questions, Indian names, subject terminology, numbers, units, symbols and abbreviations. Record the exact provider, voice ID/name, locale, rate and any pronunciation dictionary in the global project configuration and Reference Pack.
 - Once approved, lock the voice profile. Any proposed provider/voice/rate change is a global change and requires review under Section 21; do not make topic-local voice changes.
-- If the preferred provider is temporarily unavailable, do not silently substitute another voice. Use only an explicitly approved fallback, and record the exception. Restore the canonical voice when available. Existing reference settings (Amazon Polly “Kajal”, en-IN, +12%; Edge `en-IN-NeerjaExpressiveNeural`, +12% as a stand-in) are reference facts, not permission to mix voices across lessons. The project owner must confirm which profile is the canonical production voice.
+- If the preferred provider is temporarily unavailable, do not silently substitute another voice. Use only an explicitly approved fallback, and record the exception. Restore the canonical voice when available. Existing reference settings (Amazon Polly “Kajal”, en-IN, +12%; Edge `en-IN-NeerjaExpressiveNeural`, +12% as a stand-in) are reference facts, not permission to mix voices across lessons. The project owner must confirm which profile is the canonical production voice. The profile and its approval are recorded in `tools/voice.json`.
 
 | Rule | Detail |
 |---|---|

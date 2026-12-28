@@ -1,0 +1,32 @@
+{
+  "_comment": "Allowances used by check_time.py. Section 28.7 says what must be counted; it gives no seconds. Values marked 'assumed' are starting points: correct them after timing real learners (Section 27.15).",
+  "path_factor": {
+    "_source": "Section 28.5: Accelerate about 15 % shorter, Intensive about 25 % longer",
+    "C": 1.0,
+    "A": 0.85,
+    "I": 1.25
+  },
+  "reading_words_per_second": 2.5,
+  "_reading_source": "assumed: 150 words a minute, on-screen text the learner must read before acting",
+  "seconds_per_response": {
+    "_source": "assumed: thinking and doing, on top of reading. 'per' is what the number is multiplied by",
+    "tap": {"seconds": 3, "per": "correct spot"},
+    "drag": {"seconds": 6, "per": "moment"},
+    "scrub": {"seconds": 5, "per": "moment"},
+    "choiceHand": {"seconds": 5, "per": "moment"},
+    "switchHand": {"seconds": 6, "per": "moment"},
+    "slidersHand": {"seconds": 12, "per": "moment"},
+    "viewsHand": {"seconds": 4, "per": "view"},
+    "thinkHand": {"seconds": 15, "per": "moment"},
+    "numericHand": {"seconds": 12, "per": "moment"},
+    "custom": {"seconds": 10, "per": "moment"},
+    "sort": {"seconds": 5, "per": "card"},
+    "order": {"seconds": 5, "per": "card"},
+    "label": {"seconds": 5, "per": "label"},
+    "pick": {"seconds": 3, "per": "statement"},
+    "choice": {"seconds": 6, "per": "activity"},
+    "numeric": {"seconds": 12, "per": "row"},
+    "reflect": {"seconds": 40, "per": "activity"},
+    "other": {"seconds": 20, "per": "activity"}
+  }
+}

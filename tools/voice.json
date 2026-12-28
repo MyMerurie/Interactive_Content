@@ -1,0 +1,23 @@
+{
+  "_comment": "The one MyMercurie voice (Section 27.5). Every package of every topic uses it. Changing a value here changes the whole course and needs a Section 21 decision. make_voice.py reads this file and has no option to override it.",
+  "canonical": "polly",
+  "approved_by_project_owner": false,
+  "_approved_note": "Set to true once the project owner has listened to a sample and confirmed the canonical voice. Until then make_voice.py asks for an explicit --provider.",
+  "profiles": {
+    "polly": {
+      "role": "canonical",
+      "voice": "Kajal",
+      "engine": "neural",
+      "lang": "en-IN",
+      "rate": 12,
+      "region": "ap-south-1"
+    },
+    "edge": {
+      "role": "stand-in",
+      "voice": "en-IN-NeerjaExpressiveNeural",
+      "engine": "neural",
+      "lang": "en-IN",
+      "rate": 12
+    }
+  }
+}
