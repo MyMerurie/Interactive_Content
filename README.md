@@ -30,7 +30,7 @@ flowchart LR
 ## 3. The Claude check
 
 ```mermaid
-flowchart LR
+flowchart TD
     R["Rules: CLAUDE.md"] --> P["Claude project"]
     O["Earlier packages"] --> P
     N["New package"] --> P
