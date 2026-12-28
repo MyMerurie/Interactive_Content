@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Status** | Version 1.6 — the concept index shows progress only and cannot be clicked (27.13), and every package opens with an animated introduction of 20 seconds at most (27.16). 1.5 added Section 28: how to build packages from short scripts (field mapping, ID derivation, frames, logo and mascot, interaction timing by package, concept index, timing and re-timing). 1.4 added mandatory NCERT naming and a 10-minute maximum per independent package. 1.3 added the concept index, 1 to n. |
-| **Written** | 2026-12-22 (v1.4); updated 2026-12-26 (v1.5) and 2026-12-28 (v1.6) |
+| **Status** | Version 1.7 — learners cannot skip ahead with the seek bar or the chapters list, but can go back to anything they have watched (9.7, 27.11). 1.6: the concept index shows progress only and cannot be clicked (27.13), and every package opens with an animated introduction of 20 seconds at most (27.16). 1.5 added Section 28: how to build packages from short scripts (field mapping, ID derivation, frames, logo and mascot, interaction timing by package, concept index, timing and re-timing). 1.4 added mandatory NCERT naming and a 10-minute maximum per independent package. 1.3 added the concept index, 1 to n. |
+| **Written** | 2026-12-22 (v1.4); updated 2026-12-26 (v1.5) and 2026-12-28 (v1.6, v1.7) |
 | **Applies to** | **Every** SCORM lesson, tool and integration produced for MyMercurie, now and in future: every class, subject, chapter and topic, and any platform-side code that launches or tracks them |
 | **Based on** | Direct inspection of the files named in this document (paths are relative to `poc/` unless stated) |
 | **Reference implementation** | `electricity/` (Class 10 Science Ch 11 Topic 1), package `C10_Science_Ch11_T1_Electric_Current_and_Circuit_SCORM12.zip` (84 files, 2.7 MB). It is the **worked example** that every rule is illustrated with. It is not the scope of the rules |
@@ -12,6 +12,17 @@
 > **Read this first — what this document is and is not.**
 > This workspace contains **one SCORM implementation: the lesson-side (client) SCORM 1.2 bridge and the package builder** for the Class 10 Science Ch 11 Topic 1 lesson. It does **not** contain a SCORM upload service, a package extractor, a database, a tracking/reporting API, or an LMS. The sibling repositories `MyMercurie/` (Java backend, React frontend, Python AI) and `Athleet/` were searched for any SCORM code and none was found. Every section that would normally describe those layers says so plainly and marks the open points **TBC**. Nothing in this document describes functionality that was not found.
 
+
+## Change log for version 1.7
+
+Requested by the project owner on 2026-12-28. Changes are marked **[AMENDED v1.7]**.
+
+| Where | Change |
+|---|---|
+| 9.7, 27.11 | The progress lock is on in every release (`E.LOCK=true`). The seek bar, the arrow keys and the chapters list cannot go past the furthest point watched. Going back is always allowed. This replaces the POC default of free movement |
+| 15.2, 17.2, 18 (rule 22), 20, 25.1, 27.13 | Wording and tests brought in line with the lock |
+
+---
 
 ## Change log for version 1.6
 
@@ -591,8 +602,18 @@ Two completion signals exist today, and they can disagree:
 |---|---|---|
 | Completion and success | One combined status | Separate `cmi.completion_status` and `cmi.success_status`; a 2004 bridge would have to decide both independently |
 
-### 9.7 The progress lock **[EXISTING]**
-`E.LOCK=false` in `engine.js` means the POC lets the learner seek anywhere and skip moments. `true` stops playback at every unfinished moment. **[MANDATORY]** the value of `E.LOCK` is a release decision: it must be stated in the pull request that ships a package, because it changes how `gate()` behaves and whether completion implies the learner did the activities.
+### 9.7 The progress lock **[MANDATORY] [AMENDED v1.7]**
+Every release ships with `E.LOCK=true` in `engine.js`. `false` allows free movement and is for authoring only.
+
+| With the lock on | Rule |
+|---|---|
+| Going ahead | Not possible by the seek bar, the arrow keys or the chapters list. The furthest point reached is `E.S.maxT` |
+| Going back | Always possible, to any point already watched, by the seek bar, back 10 s, the arrow keys, the chapters list and **Rewatch**. From there the learner may return to the furthest point |
+| Hands-on moments and activities | Playback stops at each one until it is finished, so none can be skipped the first time |
+| Chapters list | A chapter opens when playback has entered it. Later ones are disabled and show a padlock. An unfinished activity keeps the next chapter shut |
+| Closing and reopening | Both **Resume** and **Start the lesson** keep the watched part open, also after the lesson was completed |
+
+The lock controls movement only. Completion still depends on **Finish topic** (Section 9.4).
 
 ---
 
@@ -750,7 +771,7 @@ Every `scorm12.js` call is wrapped in an empty `catch`; there is no logging in t
 | `suspend_data` unreadable or invalid JSON | `load()` returns `null` → fresh start | Keep, add `console.warn`; never throw |
 | Unsupported SCORM version / missing manifest / invalid launch resource | Not detectable in this layer | Caught at build time by `scorm_validate.py` (7.4); the host's own handling is **[TBC]** (7.3) |
 | Learner closes the page mid-lesson | `pagehide` → `finish()`; `exit=suspend` | **[MANDATORY]** keep both listeners |
-| Learner seeks past content (POC) | Allowed (`E.LOCK=false`) | Moments behind the playhead are skipped (`gate()`), never forced back |
+| Learner tries to skip ahead **[AMENDED v1.7]** | Not possible (`E.LOCK=true`): the lesson stays at the furthest point watched | Moments behind the playhead are not asked for again (`gate()`); a learner who goes back is never forced forward |
 | Invalid assessment data | Not applicable (no score) | Reject values outside 0–100 in any future `SCORM.score` |
 
 ### 15.3 Log levels **[RECOMMENDED]**
@@ -838,6 +859,7 @@ Each file opens with a one-line purpose comment (existing practice). Explain *wh
 | Errors | API absent, API returns `'false'`, invalid `suspend_data`, `localStorage` blocked: lesson keeps running |
 | Data size | Worst-case `suspend_data` < 4000 characters |
 | Concept index | Clicking, tapping or tabbing to any number does nothing, also during a hands-on moment and an activity; the current number and the completed ticks follow the lesson; marks are restored on resume |
+| Progress lock | The seek bar, arrow keys and chapters list cannot go ahead of the furthest point watched, also while an activity is open; going back works; the watched part stays open after reopening (9.7) |
 | Introduction | Topic name and learning objectives are shown and spoken, no longer than 20 seconds, no number, and the index is hidden while it plays (27.16) |
 
 ### 17.3 Version expectations
@@ -900,7 +922,7 @@ No compatibility matrix exists. **[PROPOSED]** run the package in SCORM Cloud an
 19. **Package contents are exactly what the manifest declares.** No dev or build artefacts ship; the launch file is declared.
 20. **Visuals use approved project assets.** Reuse suitable images from `Images/`, optimised into `lesson/assets/img/`; where the library is insufficient, create or commission new assets through the approved workflow under Section 27.9 and record approval. The previously rejected image library must not be used. Circuits are assembled from accurate approved component visuals and plain lines; do not use unsuitable imagery merely to avoid creating a needed asset.
 21. **Narration always comes from the lesson file.** Re-extract the script (`tools/extract_lines.js`) and regenerate clips (`tools/make_voice.py`) after any wording change; captions and voice must never diverge.
-22. **A release states its `E.LOCK` value** and its path-mix settings in the pull request.
+22. **A release ships with the progress lock on (`E.LOCK=true`, Section 9.7)** and states its path-mix settings in the pull request.
 23. **Do not put the work under a new tool or stack** (bundler, framework, TypeScript) without Section 21 approval.
 24. **A Reference Pack is compulsory** (Section 1.6) for every pull request, new lesson and architecture proposal. No pack, no review.
 25. **Every new topic is built from a named reference lesson** and reuses the shared engine, bridge, kit and build tooling. Never copy-and-fork them. Never start a topic from scratch without a Section 21 decision.
@@ -951,7 +973,7 @@ Copy into every SCORM-related pull request. Unchecked boxes need a written reaso
 - [ ] `init`, commit, `finish` sequence unchanged; verified against the mock LMS (17.4)
 - [ ] Only SCORM 1.2 data-model names and vocabularies used (incl. `interactions.type`)
 - [ ] Standalone mode verified
-- [ ] `E.LOCK` value stated
+- [ ] `E.LOCK` is `true`: no skipping ahead, going back works (9.7)
 
 **Persistence and compatibility**
 - [ ] `suspend_data`: keys only added; worst case measured (< 4000 chars)
@@ -1145,7 +1167,8 @@ A document does not enforce anything. Items marked **[EXISTING]** are built (the
 | **Concept index** | The row of numbers, 1 to n, that shows the learner's progress. It cannot be clicked (27.13) |
 | **Introduction** | The unnumbered animated opening of a package: topic name and learning objectives (27.16) |
 | **Checkpoint** | The practice-question hand-over to the platform |
-| **POC** | Proof of concept: today's build, with the progress lock off |
+| **POC** | Proof of concept: the first builds, made with the progress lock off |
+| **Progress lock** | `E.LOCK=true`: the learner cannot go past the furthest point watched, but can go back (9.7) |
 
 ### 25.2 Reference register **[MANDATORY]**
 The canonical list a Reference Pack (Section 1.6) draws from. **A pack may cite only entries that are in this register, or must add the new entry here in the same pull request.** Entries are never deleted; a replaced one is marked *superseded by*.
@@ -1427,7 +1450,7 @@ Rules: feedback is specific to the mistake (`why`, `hint`, `bad`); after success
 Narrator visible only during narration on content screens; hidden during hands-on moments, activities and the front screens. Sound effects (`E.sfx`: pop, ding, no, tada) and soft background music with a toggle.
 
 ### 27.11 Progress policy
-POC default: no progress lock (`E.LOCK=false`): the learner can move with the seek bar and the chapters list. The concept index numbers are never a way to skip, whatever the value (27.13) **[AMENDED v1.6]**. State the value in every release (rule 22).
+**[AMENDED v1.7]** The progress lock is on (`E.LOCK=true`). A learner cannot skip ahead with the seek bar, the arrow keys or the chapters list, and can go back at any time to what they have watched (Section 9.7). The concept index numbers never move the lesson (27.13).
 
 ### 27.12 Accessibility baseline
 Every control has an `aria-label`; captions are an `aria-live` region; keyboard: Space, ←/→, `c`; captions toggle; reduced-motion is respected for panel animations; the spoken-text screen is `aria-hidden` because captions carry the same text. Wider audits are **[TBC]** (Section 11.5).
@@ -1439,7 +1462,7 @@ Every control has an `aria-label`; captions are an `aria-live` region; keyboard:
 1. Each main screen of the topic (27.3) is one concept, numbered from 1 in lesson order. The recap is included. The title, path-choice, introduction (27.16) and end screens are not numbered.
 2. The first scene of each concept carries its short title, for example `concept:'Electric circuit'`. Following scenes without a `concept` title, including `_i` and `_a` extras, belong to the same concept. The numbers therefore mean the same thing on all three paths.
 3. The number *n* is counted from the scene list. Never type it by hand.
-4. The chapters list stays, and shows the same numbers and titles from the same data.
+4. The chapters list stays, and shows the same numbers and titles from the same data. It opens only chapters the learner has reached (9.7) **[AMENDED v1.7]**.
 
 **What the learner sees**
 

@@ -30,7 +30,7 @@
 - Concepts: TODO-TOPIC   Hands-on moments: TODO-TOPIC   Activities: TODO-TOPIC   Narration clips: TODO-TOPIC
 - Estimated time (tools/check_time.py): TODO-TOPIC   Timed run with a real learner: TODO-TOPIC (both 10 minutes at most)
 - Package size: TODO-TOPIC KB   Worst-case suspend_data: TODO-TOPIC characters (under 4000)
-- E.LOCK value: false (POC)
+- E.LOCK value: true (no skipping ahead, 9.7)
 
 ### Evidence attached
 - [ ] Topic check: `python tools/check_topic.py --topic <topic folder>` (core, rules, time, zip, this pack)

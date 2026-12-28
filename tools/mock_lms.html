@@ -153,6 +153,29 @@ async function test() {
     const t0 = w.E.S.t; nums.forEach(b => { b.click(); b.querySelector('i') && b.querySelector('i').click(); }); await sleep(60);
     say(nums.length > 0 && w.E.S.t === t0 && !w.E.playing() && !w.document.querySelector('#cidx button, #cidx a, #cidx [tabindex]'), 'clicking the ' + nums.length + ' progress numbers does not move the lesson');
   }
+  if (w.document.querySelector('#cidx')) {
+    /* no skipping ahead by the seek bar, the keys or the chapters list; going back is free (9.7) */
+    w = await open(false, true); await begin(w); w.E.pause();
+    const S = w.E.S, T0 = w.E.timeline(), bar = w.document.querySelector('#bar'), box = w.document.querySelector('#chapList');
+    bar.setPointerCapture = () => {};
+    const drag = part => { const r = bar.getBoundingClientRect(), x = r.left + r.width * part, o = { clientX: x, clientY: r.top + 5, bubbles: true, pointerId: 1 };
+      bar.dispatchEvent(new w.PointerEvent('pointerdown', o)); bar.dispatchEvent(new w.PointerEvent('pointermove', o)); bar.dispatchEvent(new w.PointerEvent('pointerup', o)); };
+    const chapters = () => { if (!box.hidden) w.document.querySelector('#bChap').click(); w.document.querySelector('#bChap').click(); return [...box.querySelectorAll('button')]; };
+    const top = S.maxT; drag(.9); for (let i = 0; i < 5; i++) w.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    say(w.E.LOCK && S.t <= top + .01, 'dragging the progress bar or pressing the arrow key does not skip ahead');
+    let ch = chapters(); ch[ch.length - 1].click();
+    say(ch.every(b => b.disabled) && S.t <= top + .01, 'every chapter is locked before it is reached');
+    S.maxT = T0[2].from + 2; S.t = S.maxT; ch = chapters();
+    const open2 = ch.filter(b => !b.disabled).length; drag((T0[1].from + 1) / w.E.total()); const back = S.t; ch[1].click(); w.E.pause();
+    say(open2 === 2 && Math.abs(back - T0[1].from - 1) < 1 && Math.abs(S.t - T0[2].from) < .5, 'the learner can go back to watched parts by the bar and the chapters list');
+    /* an unfinished activity keeps the next chapter shut */
+    const k = T0.findIndex(s => s.act); S.maxT = S.t = T0[k].from + T0[k].dur - .02;
+    ch = chapters(); say(ch.filter(b => !b.disabled).length === T0[k].sc._cn, 'an unfinished activity keeps the next chapter locked'); w.document.querySelector('#bChap').click();
+    /* reopening keeps the watched part open */
+    w.E.seek(3, true); await sleep(1600); w.E.save(); const max = S.maxT; w = await open(true, true); await begin(w); w.E.pause();
+    say(Math.abs(w.E.S.maxT - max) < .2, 'after reopening, Start keeps the watched part open');
+    w = await open(false, true); await begin(w);
+  }
   const first = w.E.timeline().find(s => s.hands.length).hands[0];
   w.E.pause(); w.E.S.hands[first.key] = 1; w.E.seek(first.T + 3, true); await sleep(1600); w.E.save();
   const at = w.E.S.t; w = await open(true, true);

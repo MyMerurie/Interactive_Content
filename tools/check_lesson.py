@@ -263,6 +263,8 @@ def check(topic_dir, cfg, lesson, f):
             f.warn('27.13', 'the shared core has no concept index yet (TD-21). The concept titles are recorded and ready for it')
         elif 'role="list" aria-label="Concepts"' not in core:
             f.error('27.13', 'the concept index can still be clicked: it must only show progress. Update the shared core, then check_core.py --sync')
+        if not re.search(r'^E\.LOCK\s*=\s*true;', core, re.M):
+            f.error('9.7', 'the progress lock is off, so learners can skip ahead. Set E.LOCK=true in the shared core, then check_core.py --sync')
 
 
 def main():
