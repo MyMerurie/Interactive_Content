@@ -37,6 +37,6 @@ flowchart LR
     P --> K["Type /check-package and the file name"]
     K --> Q{"Any FAIL?"}
     Q -- Yes --> X["Fix, rebuild, add it again"]
-    X --> N
+    X --> P
     Q -- No --> V["Team review"]
 ```
