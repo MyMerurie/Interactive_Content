@@ -56,7 +56,9 @@ def estimate(lesson, clips, tier, rules):
     T = lesson['topic']
 
     def respond(kind, o):
-        return table.get(kind, table['other'])['seconds'] * units(kind, o, tier) * factor
+        # an activity written for one lesson may state its own allowance: seconds:40
+        own = o.get('seconds')
+        return (own if own else table.get(kind, table['other'])['seconds'] * units(kind, o, tier)) * factor
 
     rows = [{'id': '(title)', 'video': 0, 'read': (count(T.get('title')) + count(T.get('sub'))) / wps, 'respond': 2, 'feedback': 0}]
     for seg in lm.timeline(lesson, clips, tier):

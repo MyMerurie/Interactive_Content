@@ -10,7 +10,7 @@ These tools create, voice, check and build MyMercurie SCORM 1.2 packages under t
 | `pip install mutagen` | measuring narration clips |
 | `pip install edge-tts` | the stand-in voice |
 | AWS CLI with your own credentials | the Amazon Polly voice |
-| The reference lesson, `electricity/`, beside `tools/` | creating packages and checking the shared core. It is not in this repository |
+| A reference lesson beside `tools/`: `electricity/`, or `Reference/` (the Class 8 Locker Puzzle package, unpacked) | creating packages and checking the shared core. Neither is in this repository |
 
 Run every command from the folder that holds `tools/`. Add `-h` to any Python tool for its help.
 
@@ -52,7 +52,7 @@ Finally, check the whole topic:
 python tools/check_topic.py --topic potential_difference
 ```
 
-If a topic cannot be taught in 10 minutes, the content owner may approve splitting it. Run `new_topic.py` once per part with `--part 1 --parts 2`, then `--part 2 --parts 2`.
+If a topic cannot be taught in 10 minutes, the content owner may approve splitting it. Run `new_topic.py` once per part with `--part 1 --parts 2`, then `--part 2 --parts 2`. In a split topic the screen-pattern checks (Section 27.3) are warnings, because the approved script decides what each part holds.
 
 ## Reading the results
 
@@ -76,6 +76,8 @@ Copies the shared core from the reference lesson, byte for byte, and generates e
 | `--title` | The exact NCERT topic heading |
 | `--ncert-textbook --ncert-edition --ncert-chapter --ncert-pages` | The NCERT record. Anything left out becomes `TODO-TOPIC` |
 | `--part --parts` | Which part of a split topic, and how many there are |
+| `--part-title` | The script's own name for the part. It becomes the big title, with the exact NCERT heading above it |
+| `--reference` | Which reference lesson in `core.json` to start from. Default `electricity`; `Reference` has the concept index and the approved mascot |
 | `--paths` | Default `core,accelerate,intensive` |
 | `--subject-short` | Short subject for IDs. Default: the first three letters |
 | `--with circuit` | Adds the circuit drawing library |
@@ -98,6 +100,8 @@ Records each narration line, measures it, and builds the zip. Only new or change
 The voice, language and speed come from `voice.json` and cannot be changed on the command line, because the whole course uses one voice. Until the project owner approves that voice and sets `approved_by_project_owner` to `true`, you must name a provider.
 
 It refuses narration that contains digits or symbols. Write "five volts", not "5 V": the voice and the captions share the same text. Both providers are online services, so the narration text is sent to them.
+
+It records four lines at a time. `narration.js` also gets `cue`, the time each sentence starts, so pictures can follow the voice. With a voice service that reports no sentence times, they are estimated from sentence length.
 
 ### build_zip.py
 
@@ -164,9 +168,9 @@ For the reference lesson, choose the path in the page. Its one expected failure 
 |---|---|
 | `extract_lines.js` | Reads the narration, scenes and activities out of a lesson file |
 | `lesson_model.py` | Code shared by the Python tools: IDs, paths, timing, messages |
-| `core.json` | The list of shared core files and the reference lesson |
+| `core.json` | The shared core files of each reference lesson (`electricity`, and `Reference` under `other_references`) |
 | `voice.json`, `timing.json` | The voice profile and the time allowances |
-| `templates/` | What `new_topic.py` writes into a new package |
+| `templates/` | What `new_topic.py` writes into a new package. `scene_topic.js.tpl` is for lessons that draw their own scenes (`--reference Reference`). Their activities keep their wording in `A.<name>.info`, which the checks read |
 
 ## What the tools cannot fix
 

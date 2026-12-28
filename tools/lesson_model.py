@@ -6,8 +6,8 @@ so that a rule (a path name, an ID pattern, how a timeline is laid out) is writt
 Words used here
   package folder  a folder with topic.json and lesson/. It builds exactly one zip.
   path            CORE, ACC or INT: which of the three packages of a topic this is (Section 2.1a).
-  legacy          the reference lesson (core.json "reference"): one package with three paths inside. It still builds,
-                  but the version 1.5 rules for new packages are not applied to it."""
+  legacy          a reference lesson named in core.json. It still builds, but the rules for new packages are not
+                  applied to it."""
 import json
 import os
 import re
@@ -58,8 +58,10 @@ def words(s):
 
 
 def is_legacy(topic_dir):
-    ref = os.path.join(ROOT, read_json(os.path.join(HERE, 'core.json'))['reference'])
-    return os.path.normcase(os.path.realpath(topic_dir)) == os.path.normcase(os.path.realpath(ref))
+    core = read_json(os.path.join(HERE, 'core.json'))
+    here = os.path.normcase(os.path.realpath(topic_dir))
+    return any(here == os.path.normcase(os.path.realpath(os.path.join(ROOT, r)))
+               for r in [core['reference']] + list(core.get('other_references', {})))
 
 
 def load_cfg(topic_dir):

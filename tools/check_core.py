@@ -2,7 +2,8 @@
 
 Usage:  python tools/check_core.py --topic <package folder> [--sync]
 
-Compares every file listed in tools/core.json with the reference lesson, byte for byte.
+Compares every core file listed in tools/core.json with the package's reference lesson (topic.json "reference_lesson"),
+byte for byte.
   OK        identical
   DIFFERS   the package edited a core file: move the change into the reference lesson (Section 21), then --sync
   MISSING   the file is absent from the package
@@ -37,9 +38,14 @@ def decision(adr):
     return os.path.relpath(found[0], lm.ROOT) if found else None
 
 
-def reference_lesson():
-    """The lesson folder of the reference topic, or a clear message when it is not here."""
+def reference_lesson(name=None):
+    """(core, lesson folder) of a reference lesson from core.json, or a clear message when it is not here."""
     core = lm.read_json(os.path.join(lm.HERE, 'core.json'))
+    others = core.get('other_references', {})
+    if name and name != core['reference']:
+        if name not in others:
+            sys.exit('%r is not a reference lesson in tools/core.json. Known: %s' % (name, ', '.join([core['reference']] + list(others))))
+        core = dict(core, reference=name, core_files=others[name]['core_files'])
     ref = os.path.join(lm.ROOT, core['reference'])
     if not os.path.exists(os.path.join(ref, 'topic.json')):
         sys.exit('The reference lesson "%s" is not in %s.\nThe shared core is copied from it and compared with it, so add that '
@@ -49,8 +55,8 @@ def reference_lesson():
 
 def check(topic_dir, sync=False, verbose=True):
     """Returns the number of core files that still differ."""
-    core, ref_lesson = reference_lesson()
     cfg = lm.load_cfg(topic_dir)
+    core, ref_lesson = reference_lesson(cfg.get('reference_lesson'))
     lesson = os.path.join(topic_dir, cfg['lesson_dir'])
     over = {o.get('file'): o.get('adr') for o in cfg.get('core_overrides', [])}
     bad = 0

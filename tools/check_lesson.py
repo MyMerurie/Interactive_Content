@@ -25,7 +25,6 @@ import scorm_validate
 SCENE_ID = re.compile(r'^[a-z][a-z0-9]*(_[a-z0-9]+)*$')
 GENERIC = re.compile(r'^\W*(wrong|incorrect|no|oops|try again|not quite|wrong[,.!]? try again|not quite[,.!]? try again)\W*$', re.I)
 SYMBOLS = re.compile(r'[0-9²³⁰¹⁴⁵⁶⁷⁸⁹⁻₀₁₂₃₄×÷=√%°µμΩ₹$&<>/+^]')
-CORE_IMG = ('logo_green.png', 'logo_white.png')
 
 
 def said(value, tier):
@@ -50,8 +49,12 @@ def check_package(cfg, lesson, f):
         f.error('2.1a', 'TOPIC.tiers describes a path chooser; a new package has one path')
     if T.get('checkpoint'):
         f.error('1.5', 'TOPIC.checkpoint is the practice question-bank round, removed from new packages')
-    if lm.plain(T.get('title')) != cfg['title']:
-        f.error('27.14', 'TOPIC.title (%r) differs from topic.json title (%r)' % (T.get('title'), cfg['title']))
+    # a part of a split topic may show its own name, as long as the exact NCERT heading stands above it (27.14)
+    shown = cfg.get('part_title') or cfg['title']
+    if lm.plain(T.get('title')) != shown:
+        f.error('27.14', 'TOPIC.title (%r) differs from topic.json %s (%r)' % (T.get('title'), 'part_title' if cfg.get('part_title') else 'title', shown))
+    if cfg.get('part_title') and cfg['title'] not in lm.plain(T.get('kicker')):
+        f.error('27.14', 'the line above the title (TOPIC.kicker) must show the NCERT heading %r' % cfg['title'])
     blank = [k for k in lm.NCERT_FIELDS if not str(cfg['ncert'].get(k) or '').strip()]
     if blank:
         f.error('27.14', 'topic.json ncert is missing: ' + ', '.join(blank))
@@ -87,17 +90,20 @@ def check_screens(cfg, lesson, f):
         text = 'a topic has 6 to 10 screens; this package has %d numbered concepts' % n
         f.warn('27.3', text + ' (it is one part of a split topic)') if cfg['parts'] > 1 else f.error('27.3', text)
 
+    # the script decides the content (28.1). In a split topic the pattern runs across the parts, so one part may not hold it all
+    pattern = f.warn if cfg['parts'] > 1 else f.error
     first, last = S[0], S[-1]
     if not first.get('speak'):
-        f.error('27.3', 'the opening scene must start with the big spoken-text screen (speak:1)')
+        pattern('27.3', 'the opening scene must start with the big spoken-text screen (speak:1)')
     if not first.get('hands'):
-        f.error('27.3', 'the opening scene needs a tap-to-explore hands-on')
+        pattern('27.3', 'the opening scene needs a tap-to-explore hands-on')
     order = [h.get('helper') or next((k for k in ('tap', 'drag', 'scrub') if h.get(k) is not None), 'custom')
              for s in S for h in s.get('hands') or []]
     if 'choiceHand' not in order or order.index('choiceHand') == len(order) - 1:
-        f.error('27.3', 'predict-then-try is missing: a K.choiceHand prediction followed by a hands-on that tests it')
-    if not any(c.get('list') for c in last.get('cards') or []):
-        f.error('27.3', 'the last scene must recap with a key-takeaway card (a card with a list)')
+        pattern('27.3', 'predict-then-try is missing: a K.choiceHand prediction followed by a hands-on that tests it')
+    recap = last.get('cards') or []
+    if not any(c.get('list') for c in recap) and len(recap) < 3:
+        pattern('27.3', 'the last scene must recap with a key-takeaway card (a card with a list, or three recap cards)')
     if last.get('hands') or last.get('activity'):
         f.warn('27.3', 'the last scene is the recap; it normally has no hands-on or activity')
     if not any('?' in t for t in last.get('lines') or []):
@@ -140,7 +146,7 @@ def check_hands(cfg, lesson, f):
             for o in opts:
                 if not said(o.get('fb'), tier) and not (o.get('ok') and h.get('win')):
                     f.error('27.6', '%s: option "%s" has no feedback (fb)' % (where, lm.plain(o.get('t'))))
-            if h.get('helper') == 'numericHand':
+            if h.get('helper') in ('numericHand', 'numeric'):
                 for k, what in (('ok', 'confirmation'), ('bad', 'specific correction')):
                     if not said(h.get(k), tier):
                         f.error('27.6', '%s has no %s (%s)' % (where, what, k))
@@ -200,10 +206,17 @@ def check_activities(cfg, lesson, f):
             f.error('28.5', 'activity %r: Intensive shows the hint from the start, so put it in say' % i)
 
 
+def core_pictures(cfg):
+    """Logos and mascot pictures that belong to the shared core are not listed in a package's own inventory."""
+    core = lm.read_json(os.path.join(lm.HERE, 'core.json'))
+    files = core.get('other_references', {}).get(cfg.get('reference_lesson'), core)['core_files']
+    return {x.split('/')[-1] for x in files if '/img/' in x}
+
+
 def check_pictures(topic_dir, cfg, f):
     lesson = os.path.join(topic_dir, cfg['lesson_dir'])
     img, text = os.path.join(lesson, 'assets', 'img'), ''
-    for name in (cfg['topic_file'], 'figs.js', 'circuit.js'):
+    for name in (cfg['topic_file'], cfg['topic_file'].replace('.js', '.css'), 'figs.js', 'circuit.js'):
         p = os.path.join(lesson, 'assets', name)
         text += scorm_validate.no_comments(lm.read_text(p)) if os.path.exists(p) else ''
     have = {n for n in os.listdir(img) if not n.startswith('.')} if os.path.isdir(img) else set()
@@ -217,7 +230,7 @@ def check_pictures(topic_dir, cfg, f):
     listed = lm.read_text(inv)
     if lm.TODO in listed:
         f.error('27.9', 'ASSET_INVENTORY.md still contains %s' % lm.TODO)
-    for n in sorted(have - set(CORE_IMG)):
+    for n in sorted(have - core_pictures(cfg)):
         if n not in listed:
             f.error('27.9', 'picture %s is not listed in ASSET_INVENTORY.md' % n)
         if n not in named:

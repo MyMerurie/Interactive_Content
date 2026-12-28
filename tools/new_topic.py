@@ -4,9 +4,13 @@ Usage (from the folder that holds tools/ and the reference lesson):
   python tools/new_topic.py --dir potential_difference --class 10 --subject Science --chapter 11 --topic 2 \
          --title "Electric Potential and Potential Difference" \
          [--ncert-textbook "Science, Class X" --ncert-edition "Reprint 2025-26" --ncert-chapter "Electricity" --ncert-pages "173-174"] \
-         [--part 1 --parts 2] [--paths core,accelerate,intensive] [--subject-short Sci] [--with circuit]
+         [--part 1 --parts 2 --part-title "Potential difference"] [--paths core,accelerate,intensive] [--subject-short Sci]
+         [--reference electricity|Reference] [--with circuit]
 
 --title must be the exact NCERT topic heading: do not shorten or reword it (Section 27.14).
+--part-title is the script's own name for one part. It becomes the big title, with the NCERT heading above it.
+--reference chooses which reference lesson in core.json supplies the shared core and the look. Reference has the concept
+index and the approved mascot; its lessons draw their own scenes, so they start from scene_topic.js.tpl and have no figs.js.
 
 Creates
   <dir>/p01/core/          CORE package
@@ -68,11 +72,12 @@ def replace_once(pattern, new, text, what):
 
 
 def make_index(src, a, ids, ref_topic_file, topic_file):
-    title = html.escape(a.title)
+    title = html.escape(a.part_title or a.title)
     src = replace_once(r'<title>.*?</title>', '<title>%s · Class %d %s · Ch %d</title>' % (title, a.cls, html.escape(a.subject), a.chapter), src, '<title>')
     src = replace_once(r'aria-label="[^"]*: interactive video lesson"', 'aria-label="%s: interactive video lesson"' % title, src, 'lesson label')
     src = replace_once(r'<script>window\.TOPIC=\{[^}]*\};</script>', "<script>window.TOPIC={code:'%s',cls:%d};</script>" % (ids['code'], a.cls), src, 'TOPIC line')
     src = replace_once(re.escape('assets/' + ref_topic_file), 'assets/' + topic_file, src, 'lesson script')
+    src = src.replace('assets/' + ref_topic_file.replace('.js', '.css'), 'assets/' + topic_file.replace('.js', '.css'))
     if a.with_lib != 'circuit':
         src = re.sub(r'<script src="assets/circuit\.js"></script>\r?\n', '', src)
     return src
@@ -94,13 +99,18 @@ def make_package(a, path, core, ref_lesson, ref_cfg):
                   'heading': a.title, 'pages': a.ncert_pages},
         'lesson_dir': 'lesson', 'topic_file': topic_file, 'skip': ['contact.html'],
         'reference_lesson': core['reference'], 'core_overrides': []})
+    if a.part_title:
+        cfg['part_title'] = a.part_title
+        cfg['package_title'] = cfg['package_title'].replace('Part %d' % a.part, 'Part %d: %s' % (a.part, a.part_title))
     names = {
         'CLASS_LABEL': 'Class %d %s' % (a.cls, a.subject), 'CLASS': str(a.cls), 'SUBJECT': a.subject,
-        'CHAPTER': str(a.chapter), 'TOPIC': str(a.topic), 'TITLE': a.title, 'TITLE_JS': js_str(a.title),
+        'CHAPTER': str(a.chapter), 'TOPIC': str(a.topic), 'TITLE': a.title, 'TITLE_JS': js_str(a.part_title or a.title),
         'CODE': ids['code'], 'PACKAGE_ID': ids['package_id'], 'MANIFEST_ID': ids['manifest_id'], 'ZIP_NAME': ids['zip_name'],
         'PATH': path, 'PATH_LABEL': p['label'], 'TIER': p['tier'], 'PART': str(a.part), 'PARTS': str(a.parts), 'TOPIC_FILE': topic_file,
         'CRUMB': js_str('Class %d %s · Ch %d' % (a.cls, a.subject, a.chapter)),
-        'KICKER': js_str('Class %d · %s · Chapter %d · Topic %d%s' % (a.cls, a.subject, a.chapter, a.topic, part)),
+        'KICKER': js_str('Class %d · %s · Chapter %d · %s<br>%d.%d %s · Part %d of %d · %s' % (a.cls, a.subject, a.chapter, a.ncert_chapter,
+                          a.chapter, a.topic, a.title, a.part, a.parts, p['label']) if a.part_title else
+                          'Class %d · %s · Chapter %d · Topic %d%s' % (a.cls, a.subject, a.chapter, a.topic, part)),
         'NEXT': 'part' if a.part < a.parts else 'topic',
         'NCERT_TEXTBOOK': a.ncert_textbook, 'NCERT_EDITION': a.ncert_edition, 'NCERT_CHAPTER': a.ncert_chapter, 'NCERT_PAGES': a.ncert_pages,
     }
@@ -110,7 +120,14 @@ def make_package(a, path, core, ref_lesson, ref_cfg):
         os.makedirs(os.path.dirname(os.path.join(lesson, rel)), exist_ok=True)
         shutil.copyfile(os.path.join(ref_lesson, rel), os.path.join(lesson, rel))
     write(os.path.join(lesson, 'index.html'), make_index(lm.read_text(os.path.join(ref_lesson, 'index.html')), a, ids, ref_cfg['topic_file'], topic_file))
-    for tpl, out in (('topic.js.tpl', os.path.join('lesson', 'assets', topic_file)), ('figs.js.tpl', os.path.join('lesson', 'assets', 'figs.js')),
+    style = topic_file.replace('.js', '.css')
+    ref_style = os.path.join(ref_lesson, 'assets', ref_cfg['topic_file'].replace('.js', '.css'))
+    if os.path.exists(ref_style):                                       # a lesson that draws its own scenes
+        shutil.copyfile(ref_style, os.path.join(lesson, 'assets', style))
+        code = [('scene_topic.js.tpl', os.path.join('lesson', 'assets', topic_file))]
+    else:
+        code = [('topic.js.tpl', os.path.join('lesson', 'assets', topic_file)), ('figs.js.tpl', os.path.join('lesson', 'assets', 'figs.js'))]
+    for tpl, out in (*code,
                      ('SCRIPT.md.tpl', 'SCRIPT.md'), ('REFERENCE_PACK.md.tpl', 'REFERENCE_PACK.md'), ('ASSET_INVENTORY.md.tpl', 'ASSET_INVENTORY.md')):
         write(os.path.join(dest, out), fill(lm.read_text(os.path.join(TPL, tpl)), names, path))
     write(os.path.join(lesson, 'assets', 'audio', 'narration.js'), 'var NARRATION = {};\n')
@@ -131,6 +148,8 @@ def main():
     ap.add_argument('--title', required=True, help='the exact NCERT topic heading')
     ap.add_argument('--part', type=int, default=1, help='which part of a split topic (default 1)')
     ap.add_argument('--parts', type=int, default=1, help='how many parts the topic has (default 1)')
+    ap.add_argument('--part-title', default='', help="the script's name for this part, shown as the big title")
+    ap.add_argument('--reference', help='which reference lesson in core.json to start from')
     ap.add_argument('--paths', default='core,accelerate,intensive', help='default: all three')
     ap.add_argument('--ncert-textbook', default=lm.TODO)
     ap.add_argument('--ncert-edition', default=lm.TODO)
@@ -144,15 +163,15 @@ def main():
         sys.exit('--dir must be lowercase letters, digits, _ or - only (Section 5.2 P5), not %r' % a.dir)
     if min(a.cls, a.chapter, a.topic, a.part, a.parts) < 1 or a.part > a.parts:
         sys.exit('--class, --chapter, --topic, --part and --parts start at 1, and --part cannot be larger than --parts')
-    if re.search('[<>"]', a.title + a.subject):
-        sys.exit('--title and --subject cannot contain < > or a double quote')
+    if re.search('[<>"]', a.title + a.subject + a.part_title):
+        sys.exit('--title, --part-title and --subject cannot contain < > or a double quote')
     if not lm.words(a.title) or not lm.words(a.subject):
         sys.exit('--title and --subject need at least one A-Z letter, because they are used in file names')
     wanted = [x.strip().lower() for x in a.paths.split(',') if x.strip()]
     paths = [k for k, v in lm.PATHS.items() if v['folder'] in wanted]
     if not wanted or len(paths) != len(set(wanted)):
         sys.exit('--paths takes any of: ' + ', '.join(v['folder'] for v in lm.PATHS.values()))
-    core, ref_lesson = check_core.reference_lesson()
+    core, ref_lesson = check_core.reference_lesson(a.reference)
     ref_cfg = lm.read_json(os.path.join(lm.ROOT, core['reference'], 'topic.json'))
     need = core['core_files'] + ['index.html'] + ([core['optional_libraries'][a.with_lib]] if a.with_lib else [])
     absent = [r for r in need if not os.path.exists(os.path.join(ref_lesson, r))]

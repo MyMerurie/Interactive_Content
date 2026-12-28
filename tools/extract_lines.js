@@ -38,8 +38,14 @@ const K = new Proxy({}, {
   }
 });
 
-const SCORM = { launchTier: () => null };
-const win = { ART: sink(), FIG: sink(), K, SCORM, E: { scenes, ACTS: {}, S: { hands: {}, data: {} } } };
+/* E is the engine. Most lessons call K.scene; a lesson that draws its own scenes calls E.scene and defines activities as
+   functions in E.ACTS. Such an activity keeps its wording in <function>.info = {kind, title, sub, hint, win, ...},
+   which the function shows and this script reads. */
+const known = { scenes, scene: o => { scenes.push(o); }, ACTS: {}, S: { hands: {}, data: {}, done: {} }, IMG: 'assets/img/' };
+const E = new Proxy(known, { get: (t, k) => k in t ? t[k] : sink() });
+const SCORM = { launchTier: () => null, interaction: () => {} };
+const quiet = () => {};
+const win = { ART: sink(), FIG: sink(), MASCOT: sink(), document: sink(), K, SCORM, E, setTimeout: quiet, addEventListener: quiet };
 win.window = win;
 try {
   vm.runInNewContext(src, Object.assign(win, { performance: { now: () => 0 }, console }), { filename: file });
@@ -47,6 +53,8 @@ try {
   console.error((e && e.stack ? String(e.stack).split('\n').slice(0, 4).join('\n') : String(e)));
   process.exit(1);
 }
+
+for (const [id, f] of Object.entries(known.ACTS)) if (typeof f === 'function' && f.info) activities[id] = Object.assign({ helper: 'custom' }, f.info);
 
 let out = {};
 if (full) {

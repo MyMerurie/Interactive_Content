@@ -13,7 +13,7 @@ Writes
   narration/narration_script.json   the lines, taken from the lesson file
   narration/voice_used.json         which voice this package has, compared across packages by check_topic.py
   lesson/assets/audio/*.mp3         one clip per line
-  lesson/assets/audio/narration.js  file name and measured length of every clip
+  lesson/assets/audio/narration.js  file name, measured length and sentence start times (cue) of every clip
 
 Only lines whose text or voice changed are recorded again. If a run is interrupted, run it again: finished clips are kept."""
 import argparse
@@ -21,7 +21,9 @@ import hashlib
 import json
 import os
 import subprocess
+import re
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from xml.sax.saxutils import escape
 
 import check_lesson
@@ -43,6 +45,23 @@ def choose_profile(provider):
     return p
 
 
+def sentences(text):
+    return [s for s in re.split(r'(?<=[.?!])\s+', text.strip()) if s]
+
+
+def cues(text, dur, measured):
+    """When each sentence of a clip starts, in seconds, so pictures can follow the voice. Taken from the voice service when it
+    reports one time per sentence; otherwise shared out by sentence length."""
+    parts = sentences(text)
+    if len(measured or []) == len(parts):
+        return measured
+    total, out, at = sum(map(len, parts)), [], 0
+    for s in parts:
+        out.append(round(dur * at / total, 2))
+        at += len(s)
+    return out
+
+
 def record(p, text, mp3):
     """Records to a temporary file first, so a failure never leaves half a clip behind."""
     tmp = mp3 + '.part'
@@ -51,7 +70,8 @@ def record(p, text, mp3):
         cmd = ['aws', 'polly', 'synthesize-speech', '--region', p['region'], '--engine', p['engine'], '--voice-id', p['voice'],
                '--language-code', p['lang'], '--output-format', 'mp3', '--text-type', 'ssml', '--text', ssml, tmp]
     else:
-        cmd = [sys.executable, '-m', 'edge_tts', '--voice', p['voice'], '--rate=+%d%%' % p['rate'], '--text', text, '--write-media', tmp]
+        cmd = [sys.executable, '-m', 'edge_tts', '--voice', p['voice'], '--rate=+%d%%' % p['rate'], '--text', text, '--write-media', tmp,
+               '--write-subtitles', mp3 + '.srt']
     try:
         r = subprocess.run(cmd, capture_output=True, encoding='utf-8', errors='replace')
     except FileNotFoundError:
@@ -62,6 +82,15 @@ def record(p, text, mp3):
         return (r.stderr or 'no audio was returned').strip()
     os.replace(tmp, mp3)
     return None
+
+
+def measured_starts(mp3):
+    """Sentence start times from the subtitle file the free voice writes next to a clip; the file is then removed."""
+    if not os.path.exists(mp3 + '.srt'):
+        return None
+    found = re.findall(r'(\d+):(\d+):(\d+)[,.](\d+) -->', lm.read_text(mp3 + '.srt'))
+    os.remove(mp3 + '.srt')
+    return [round(int(h) * 3600 + int(m) * 60 + int(s) + int(ms) / 1000, 2) for h, m, s, ms in found]
 
 
 def write_json(path, data, **kw):
@@ -103,26 +132,38 @@ def main():
     os.makedirs(notes, exist_ok=True)
     cache_path = os.path.join(audio, '.cache.json')
     cache = {} if a.force or not os.path.exists(cache_path) else lm.read_json(cache_path)
-    clips = {}
-    for i, (key, text) in enumerate(lines.items(), 1):
+    starts_path = os.path.join(notes, 'sentence_starts.json')
+    starts = lm.read_json(starts_path) if cache and os.path.exists(starts_path) else {}
+    clips, todo = {}, []
+    for key, text in lines.items():
         mp3 = os.path.join(audio, key + '.mp3')
         h = hashlib.sha1(('%s|%s|%s|%s|%s|%d' % (p['provider'], p['voice'], p['engine'], p['lang'], text, p['rate'])).encode('utf-8')).hexdigest()
         if cache.get(key) != h or not os.path.exists(mp3):
-            problem = record(p, text, mp3)
-            if problem:
-                sys.exit('%s failed on %s (finished clips are kept; run the same command again):\n%s' % (p['provider'], key, problem))
-            cache[key] = h
-            write_json(cache_path, cache)
-            print('[%d/%d] voiced %s' % (i, len(lines), key))
+            todo.append((key, text, mp3, h))
         else:
-            print('[%d/%d] kept   %s' % (i, len(lines), key))
-        clips[key] = {'file': key + '.mp3', 'dur': round(MP3(mp3).info.length, 3)}
+            print('kept   %s' % key)
+    problems = []
+    with ThreadPoolExecutor(4) as pool:             # four at a time: quick, and gentle on the voice service
+        for (key, _, mp3, h), problem in zip(todo, pool.map(lambda x: record(p, x[1], x[2]), todo)):
+            if problem:
+                problems.append((key, problem))
+                continue
+            cache[key], starts[key] = h, measured_starts(mp3)
+            write_json(cache_path, cache)
+            write_json(starts_path, starts, indent=1)
+            print('voiced %s' % key)
+    if problems:
+        sys.exit('%s failed on %s (finished clips are kept; run the same command again):\n%s' % (p['provider'], ', '.join(k for k, _ in problems), problems[0][1]))
+    for key, text in lines.items():
+        dur = round(MP3(os.path.join(audio, key + '.mp3')).info.length, 3)
+        clips[key] = {'file': key + '.mp3', 'dur': dur, 'cue': cues(text, dur, starts.get(key))}
 
     for n in os.listdir(audio):                     # clips of lines that no longer exist
         if n.endswith('.mp3') and n[:-4] not in lines:
             os.remove(os.path.join(audio, n))
             print('removed %s (its line no longer exists)' % n)
     write_json(cache_path, {k: v for k, v in cache.items() if k in lines})
+    write_json(starts_path, {k: v for k, v in starts.items() if k in lines}, indent=1)
     write_json(os.path.join(notes, 'narration_script.json'), lines, indent=1)
     write_json(os.path.join(notes, 'voice_used.json'), p, indent=1)
     with open(os.path.join(audio, 'narration.js'), 'w', encoding='utf-8', newline='\n') as out:
