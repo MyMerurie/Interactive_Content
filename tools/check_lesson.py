@@ -6,6 +6,7 @@ What it checks (section in brackets)
   package     IDs, zip and manifest names, one fixed path, no path chooser [2.1a, 16.2, 28.2]
   NCERT       textbook, edition, chapter title, heading and pages are recorded [27.14]
   screens     opening hook, predict-then-try, recap and bridge, 6 to 10 concepts, chapter and concept titles [27.3, 27.13]
+  introduction  an unnumbered first scene with the topic name and learning objectives, 20 seconds at most [27.16]
   removed     no practice question-bank round in new packages [change log 1.5]
   narration   numbers and symbols in words, line length [27.5, 28.8]
   hands-on    a full instruction, a specific hint and a confirmation for every moment [27.6]
@@ -80,6 +81,15 @@ def check_screens(cfg, lesson, f):
             f.error('2.1a', 'scene %s still switches by path (tiers); write it for this package only' % s['id'])
         if not s.get('chapter'):
             f.error('27.3', 'scene %s has no chapter name' % s['id'])
+    # the introduction comes first and has no number (27.16); the rules below are about the numbered screens
+    intro = [s for s in S if s.get('intro')]
+    if not S[0].get('intro') or len(intro) != 1:
+        f.error('27.16', 'the lesson must open with one introduction scene (intro:true) that gives the topic name and the learning objectives')
+    if any(s.get('concept') or s.get('hands') or s.get('activity') for s in intro):
+        f.error('27.16', 'the introduction has no concept number, hands-on moment or activity')
+    S = [s for s in S if not s.get('intro')]
+    if not S:
+        return
     concepts = [s['concept'] for s in S if s.get('concept')]
     if not S[0].get('concept'):
         f.error('27.13', "the first scene needs a concept title, for example concept:'Why it matters'")
@@ -247,8 +257,12 @@ def check(topic_dir, cfg, lesson, f):
     check_activities(cfg, lesson, f)
     check_pictures(topic_dir, cfg, f)
     engine = os.path.join(topic_dir, cfg['lesson_dir'], 'assets', 'engine.js')
-    if os.path.exists(engine) and 'aria-label="Concepts"' not in lm.read_text(engine) and "'aria-label':'Concepts'" not in lm.read_text(engine):
-        f.warn('27.13', 'the shared core has no concept index yet (TD-21). The concept titles are recorded and ready for it')
+    if os.path.exists(engine):
+        core = lm.read_text(engine)
+        if 'aria-label="Concepts"' not in core and "'aria-label':'Concepts'" not in core:
+            f.warn('27.13', 'the shared core has no concept index yet (TD-21). The concept titles are recorded and ready for it')
+        elif 'role="list" aria-label="Concepts"' not in core:
+            f.error('27.13', 'the concept index can still be clicked: it must only show progress. Update the shared core, then check_core.py --sync')
 
 
 def main():

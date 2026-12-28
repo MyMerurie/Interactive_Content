@@ -31,6 +31,11 @@ window.TOPIC={n:@@TOPIC@@,code:'@@CODE@@',crumb:'@@CRUMB@@',kicker:'@@KICKER@@',
 var BG='paper';
 function pic(what){return A.g(A.text(600,380,what,{size:40}),0)}   /* placeholder picture: replace each call with a figure from figs.js */
 
+/* ================= INTRODUCTION =================
+   Plays after "Start the lesson" and has no number: the topic name, then the learning objectives, animated. 20 seconds at most (27.16). */
+K.scene({id:'intro',intro:true,chapter:'Introduction',bg:BG,art:pic('TODO-TOPIC the topic name and the learning objectives, animated'),
+ lines:['TODO-TOPIC the topic name.','TODO-TOPIC In this lesson, you will ... (two or three learning objectives).']});
+
 /* ================= SCREEN 01 · Hook: why it matters =================
    Opens on the big spoken-text screen (speak:1), then the learner taps to explore. */
 K.scene({id:'why',concept:'TODO-TOPIC why it matters',chapter:'TODO-TOPIC why it matters',bg:BG,art:pic('TODO-TOPIC real-life pictures'),speak:1,

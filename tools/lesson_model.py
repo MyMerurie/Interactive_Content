@@ -17,6 +17,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 MAX_MINUTES = 10                                    # Section 27.15
+MAX_INTRO = 20      # seconds, the introduction scene (27.16)
 
 # id: the suffix used in IDs and file names (28.2); tier: the letter the shared engine uses; folder: the package folder
 PATHS = {

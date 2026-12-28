@@ -28,6 +28,20 @@ Screens in order: hook, observe (predict, then try), name the concept, classify 
 
 ---
 
+## INTRODUCTION (20 seconds at most, not numbered)
+
+**Narration:**
+
+TODO-TOPIC the topic name.
+
+TODO-TOPIC You will ... (two or three learning objectives, one short sentence each).
+
+**On-screen content:**
+- Topic name: TODO-TOPIC
+- Learning objectives: TODO-TOPIC two or three, in a few words each
+
+---
+
 ## SCREEN 01 – TODO-TOPIC title
 
 **Learning objective:** TODO-TOPIC (not shown to the learner)

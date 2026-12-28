@@ -145,6 +145,14 @@ async function test() {
   const fixed = /launchTier\s*=\s*function/.test(file ? await (await fetch(file)).text() : '');
   say(null, 'path ' + tier + ', timeline ' + w.E.fmt(w.E.total()) + ' of video');
   if (fixed) say(!chooser, 'the package opens on its own path, with no path chooser');
+  if (w.document.querySelector('#cidx')) {
+    /* the introduction (27.16), then the numbers: they show progress and do nothing when clicked (27.13) */
+    const T0 = w.E.timeline(), nums = [...w.document.querySelectorAll('#cidx .ci-row > *')];
+    say(T0[0].sc.intro && T0[0].dur <= 20, 'opens with an introduction of ' + T0[0].dur.toFixed(1) + ' seconds (limit 20)');
+    w.E.pause(); w.E.seek(T0[1].from + 1, true); await sleep(60);
+    const t0 = w.E.S.t; nums.forEach(b => { b.click(); b.querySelector('i') && b.querySelector('i').click(); }); await sleep(60);
+    say(nums.length > 0 && w.E.S.t === t0 && !w.E.playing() && !w.document.querySelector('#cidx button, #cidx a, #cidx [tabindex]'), 'clicking the ' + nums.length + ' progress numbers does not move the lesson');
+  }
   const first = w.E.timeline().find(s => s.hands.length).hands[0];
   w.E.pause(); w.E.S.hands[first.key] = 1; w.E.seek(first.T + 3, true); await sleep(1600); w.E.save();
   const at = w.E.S.t; w = await open(true, true);

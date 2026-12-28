@@ -114,6 +114,11 @@ def check(topic_dir, cfg=None, lesson=None, detail=False, findings=None):
             'measured voice' if voiced else 'voice not complete, narration estimated'))
         if cfg['_legacy']:
             continue
+        for seg in lm.timeline(lesson, clips, tier):
+            if seg['scene'].get('intro'):
+                print('           introduction %.1f s (limit %d s)' % (seg['dur'], lm.MAX_INTRO))
+                if seg['dur'] > lm.MAX_INTRO:
+                    f.error('27.16', 'the introduction lasts %.1f seconds, over the %d-second limit. Shorten its narration.' % (seg['dur'], lm.MAX_INTRO))
         if t['all'] > lm.MAX_MINUTES * 60:
             f.error('27.15', 'estimated %s, over the %d-minute limit. Shorten the content or raise it with the content owner; '
                              'do not speed up the voice.' % (fmt(t['all']), lm.MAX_MINUTES))

@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Status** | Version 1.5 — adds Section 28: how to build packages from short scripts (field mapping, ID derivation, frames, logo and mascot, interaction timing by package, concept index, timing and re-timing). 1.4 added mandatory NCERT naming and a 10-minute maximum per independent package. 1.3 added the clickable concept index, 1 to n. |
-| **Written** | 2026-12-22 (v1.4); updated 2026-12-26 (v1.5) |
+| **Status** | Version 1.6 — the concept index shows progress only and cannot be clicked (27.13), and every package opens with an animated introduction of 20 seconds at most (27.16). 1.5 added Section 28: how to build packages from short scripts (field mapping, ID derivation, frames, logo and mascot, interaction timing by package, concept index, timing and re-timing). 1.4 added mandatory NCERT naming and a 10-minute maximum per independent package. 1.3 added the concept index, 1 to n. |
+| **Written** | 2026-12-22 (v1.4); updated 2026-12-26 (v1.5) and 2026-12-28 (v1.6) |
 | **Applies to** | **Every** SCORM lesson, tool and integration produced for MyMercurie, now and in future: every class, subject, chapter and topic, and any platform-side code that launches or tracks them |
 | **Based on** | Direct inspection of the files named in this document (paths are relative to `poc/` unless stated) |
 | **Reference implementation** | `electricity/` (Class 10 Science Ch 11 Topic 1), package `C10_Science_Ch11_T1_Electric_Current_and_Circuit_SCORM12.zip` (84 files, 2.7 MB). It is the **worked example** that every rule is illustrated with. It is not the scope of the rules |
@@ -12,6 +12,19 @@
 > **Read this first — what this document is and is not.**
 > This workspace contains **one SCORM implementation: the lesson-side (client) SCORM 1.2 bridge and the package builder** for the Class 10 Science Ch 11 Topic 1 lesson. It does **not** contain a SCORM upload service, a package extractor, a database, a tracking/reporting API, or an LMS. The sibling repositories `MyMercurie/` (Java backend, React frontend, Python AI) and `Athleet/` were searched for any SCORM code and none was found. Every section that would normally describe those layers says so plainly and marks the open points **TBC**. Nothing in this document describes functionality that was not found.
 
+
+## Change log for version 1.6
+
+Requested by the project owner on 2026-12-28. Changes are marked **[AMENDED v1.6]** or **[ADDED v1.6]**.
+
+| Where | Change |
+|---|---|
+| 27.13 | The numbers show completion progress only. A learner cannot click, tap or select them to move through the lesson. This replaces the version 1.3 rule that a number opens its concept |
+| 27.16 (new) | Every package opens with an animated introduction: the topic name, then the learning objectives. 20 seconds at most |
+| 27.3, 27.8, 28.1, 28.2, 28.3, 28.6 | The introduction added to the screen pattern, script fields, IDs, frames and numbering |
+| 9.2, 11.3, 17.2, 17.6, 18 (rule 29), 20, 23 (TD-21), 25.1, 26.5, 27.2, 27.11 | Wording brought in line with the two changes above |
+
+---
 
 ## Change log for version 1.5
 
@@ -540,7 +553,7 @@ E.S = { tier:null, t:0, maxT:0, done:{}, hands:{}, data:{}, quiz:null, fixed:{},
 | `quiz`, `fixed` | Saved but **not used anywhere else** — vestigial (TD-13) | Yes |
 | `returnTo` | Transient "rewatch then return" marker | No |
 
-**New key required by the concept index (Section 27.13), not yet in the code:** `seen`, an object `{ 'firstSceneId': 1 }` with one entry per concept played to its end. Saved: yes. It is keyed by scene id, not by number, so it survives renumbering.
+**Key used by the concept index (Section 27.13), in the core of `Reference/` and not yet in `electricity/`:** `seen`, an object `{ 'firstSceneId': 1 }` with one entry per concept played to its end. Saved: yes. It is keyed by scene id, not by number, so it survives renumbering.
 
 No percentage progress is reported to the LMS. The progress bar is a UI element only.
 
@@ -622,9 +635,9 @@ Use only values from the SCORM 1.2 vocabulary (Section 8.6). The existing `'othe
 | Visuals | `figs.js`, `circuit.js`, `art.js`, `assets/img/` | Use only images from the project image library (project rule) |
 
 ### 11.3 Player and launch **[EXISTING]**
-Title screen (`boot.js`) → optional path choice → timeline playback. Controls: play/pause, back 10 s, chapters, captions (CC), speed, music, mute, full screen; keyboard Space, ←/→ (±5 s), `c`. Hands-on moments pause the video until solved; activities auto-continue after feedback (the practice checkpoint waits for the learner).
+Title screen (`boot.js`) → optional path choice → timeline playback, which starts with the introduction (27.16). Controls: play/pause, back 10 s, chapters, captions (CC), speed, music, mute, full screen; keyboard Space, ←/→ (±5 s), `c`. Hands-on moments pause the video until solved; activities auto-continue after feedback (the practice checkpoint waits for the learner).
 
-**[MANDATORY, not yet implemented — TD-21]** The player also shows a clickable concept index, 1 to n, for direct switching between concepts (Section 27.13).
+**[MANDATORY, AMENDED v1.6]** The player also shows the concept index, 1 to n. It shows which concepts are finished and which one is playing. It is not a control: clicking a number does nothing (Section 27.13).
 
 ### 11.4 Resume, loading and error states **[EXISTING / DEBT]**
 - Resume: see 9.3.
@@ -824,7 +837,8 @@ Each file opens with a one-line purpose comment (existing practice). Explain *wh
 | Regression | Existing counts in 17.1 unchanged unless the change intentionally alters content |
 | Errors | API absent, API returns `'false'`, invalid `suspend_data`, `localStorage` blocked: lesson keeps running |
 | Data size | Worst-case `suspend_data` < 4000 characters |
-| Concept index | On each path: every number 1 to n opens the right concept, forwards and backwards, including from inside a hands-on moment and an activity; no audio overlaps; earlier answers are kept; marks are restored on resume; works by keyboard and touch |
+| Concept index | Clicking, tapping or tabbing to any number does nothing, also during a hands-on moment and an activity; the current number and the completed ticks follow the lesson; marks are restored on resume |
+| Introduction | Topic name and learning objectives are shown and spoken, no longer than 20 seconds, no number, and the index is hidden while it plays (27.16) |
 
 ### 17.3 Version expectations
 | Test | SCORM 1.2 (this project) | SCORM 2004 (if added) |
@@ -853,7 +867,7 @@ No compatibility matrix exists. **[PROPOSED]** run the package in SCORM Cloud an
 - [ ] Mock-LMS sequence matches 17.4
 - [ ] All three paths completed; counts in 17.1 match or the change explains the difference
 - [ ] Resume tested
-- [ ] Concept index tested on all three paths (17.2)
+- [ ] Concept index and introduction tested on all three paths (17.2)
 - [ ] No new `console.error`; no `undefined`/`NaN` text on screen
 - [ ] Worst-case `suspend_data` measured
 - [ ] Standalone mode still works
@@ -893,7 +907,7 @@ No compatibility matrix exists. **[PROPOSED]** run the package in SCORM Cloud an
 26. **Every rule and design choice cites its reference** (specification section, this document's section, reference lesson path, or source material). Uncited choices are treated as undocumented assumptions.
 27. **Topic-specific values are never baked into shared code.** Titles, ids, file names, counts and thresholds come from the topic's own configuration (`topic.json` and the `TOPIC` block), not from edits to shared files. `tools/check_core.py` detects a forked core.
 28. **Each new topic records its own baseline** (hands-on moment and activity counts per path, narration clip count, package size, worst-case `suspend_data`) in its Reference Pack.
-29. **Every topic has the clickable concept index, 1 to n** (Section 27.13). It is built once in the shared core and generated from the topic's scene list. Never build it inside a single topic and never type the numbers by hand.
+29. **Every topic has the concept index, 1 to n, and it only shows progress** (Section 27.13). Learners must not be able to click a number to skip. It is built once in the shared core and generated from the topic's scene list. Never build it inside a single topic and never type the numbers by hand.
 
 ---
 
@@ -955,7 +969,8 @@ Copy into every SCORM-related pull request. Unchecked boxes need a written reaso
 - [ ] All three paths run end to end; counts match the topic's recorded baseline (17.1), or the change explains why not
 - [ ] Error scenarios tried (no API, API returns false, bad suspend data)
 - [ ] No new console errors, no `undefined`/`NaN` on screen
-- [ ] Concept index shows 1 to n, and every number opens its concept on all three paths (27.13)
+- [ ] Concept index shows 1 to n and the completed ticks, and no number can be clicked, on all three paths (27.13)
+- [ ] The package opens with the introduction: topic name and learning objectives, 20 seconds at most (27.16)
 
 **Security and privacy**
 - [ ] No learner data in logs, URLs, `innerHTML`, `postMessage`
@@ -1079,7 +1094,7 @@ These are findings, **not rules**. They describe the code as inspected on 2026-1
 | TD-18 | No audio loading/error state in the UI | `engine.js` | Silent failure on slow networks | Visible state |
 | TD-19 | Reference lesson and plan document named in project notes are absent | Section 2.4 | Unverifiable lineage | Restore or remove the references |
 | TD-20 | Narration is a stand-in voice; the intended voice (Amazon Polly "Kajal") needs AWS credentials | `tools/make_voice.py` | Production voice not yet in the package | `aws configure`, then `python tools/make_voice.py --topic <dir> --provider polly --force` |
-| TD-21 | Concept index (1 to n) is required but not yet built | Section 27.13; the player has only the chapters list | Learners cannot switch concepts from an always-visible index | Add it once to the shared core in the reference lesson (Section 21), then `check_core.py --sync` each topic and rebuild |
+| TD-21 | The concept index (1 to n) is built in the core of `Reference/`, progress only since v1.6, but not in the older `electricity/` core | Section 27.13; the `electricity/` player has only the chapters list | Lessons based on `electricity/` show no progress numbers | Copy it into the `electricity/` core (Section 21), then `check_core.py --sync` each topic and rebuild |
 
 ---
 
@@ -1127,7 +1142,8 @@ A document does not enforce anything. Items marked **[EXISTING]** are built (the
 | **Hands-on moment** | A pause in the video that the learner must solve (tap, drag, scrub, custom) |
 | **Activity** | A full-panel exercise after a scene |
 | **Concept** | One numbered part of a topic: a main screen (27.3) plus any path-specific extra scenes that belong to it |
-| **Concept index** | The always-visible row of numbers, 1 to n, that opens any concept directly (27.13) |
+| **Concept index** | The row of numbers, 1 to n, that shows the learner's progress. It cannot be clicked (27.13) |
+| **Introduction** | The unnumbered animated opening of a package: topic name and learning objectives (27.16) |
 | **Checkpoint** | The practice-question hand-over to the platform |
 | **POC** | Proof of concept: today's build, with the progress lock off |
 
@@ -1245,7 +1261,7 @@ Every option, check and message is explained in `tools/README.md`.
 2. `check_topic.py` reports **0 errors** (each core override has an approved ADR).
 3. Each of the three independent packages (CORE, ACCELERATE and INTENSIVE) runs end to end and is tested separately; record the relevant counts as the topic's baseline; no console errors; no `undefined`/`NaN`; the narrator is never visible during a hands-on moment or activity.
 4. Mock-LMS run shows the standard sequence (17.4) and `completed` after **Finish topic**; resume works; worst-case `suspend_data` measured.
-5. The concept index works in all three independent packages, with consistent concept numbering and titles across CORE, ACCELERATE and INTENSIVE (27.13).
+5. The concept index shows progress and cannot be clicked in all three independent packages (27.13; numbering across packages: 28.6), and each package opens with its introduction (27.16).
 6. Reference Pack complete; Section 20 checklist ticked.
 7. Nothing was uploaded or published by the author; upload is the project owner's step.
 
@@ -1295,13 +1311,14 @@ What makes a package "the same" as the reference. These values are **[MANDATORY]
 | Activity panel | Full panel with a kind label ("Activity n · Sort and classify"), title, body, foot with message, **Rewatch**, **Check**, **Continue** |
 | Narrator | Female cartoon mascot bottom-right with lip-sync; hops to bottom-left if a card would cover her; waves on the title screen. **[AMENDED v1.5]** New packages use the approved mascot as a face-and-head badge with the hat, no body (28.4) |
 | Controls | Seek bar with hands-on and activity markers, play/pause, back 10 s, chapters, captions, speed, music, mute, full screen |
-| Concept index | Horizontal row of numbers, 1 to n, in the top strip above the art area (y 24 to 80, starting at x 160), clear of the logo. Stays visible above activity panels (27.13) |
+| Concept index | Horizontal row of numbers, 1 to n, in the top strip above the art area (y 24 to 80, starting at x 160), clear of the logo. Stays visible above activity panels. Shows progress, not clickable (27.13) |
 
 ### 27.3 Lesson methodology: the screen pattern **[MANDATORY]**
 A topic is 6 to 10 screens plus the end screen, in this order of intent. Reference lesson (Ch 11 T1) shown as the example.
 
 | # | Intent | What it does | Reference example |
 |---|---|---|---|
+| – | **Introduction [ADDED v1.6]** | The topic name, then the learning objectives, animated. Not numbered, 20 seconds at most (27.16) | – |
 | 1 | **Hook: why it matters** | Real-life links; opens with the big spoken-text screen; a tap-to-explore hands-on | Why electricity matters (four tap panels) |
 | 2 | **Observe a concrete case** | A familiar object/phenomenon; a **predict** hands-on, then the learner tries it | The torch and its switch |
 | 3 | **Name the concept** | Definition shown as a card while the voice states it | "Electric circuit" |
@@ -1385,7 +1402,7 @@ Rules: feedback is specific to the mistake (`why`, `hint`, `bad`); after success
 **Mandatory activity instruction standard:** Every activity panel must tell the learner, in complete and explicit language, (1) what the task is, (2) exactly what to do, (3) which objects or controls to use, (4) where or in what order to act, and (5) what counts as completion. A short label such as “Sort the cards” is insufficient if the learner needs to know the sorting rule. State the actual rule. For example, name the categories and explain what makes an item belong in each category. For sequencing, state what is being ordered and the basis for the order. For labelling, identify what each label represents or where it should be placed. For numeric tasks, state what value to calculate or enter and the expected unit. Demonstrate unfamiliar mechanics before asking the learner to perform them. All instructions and feedback must be authored verbatim in the script.
 
 ### 27.8 Title, path choice and end screens
-Title: kicker, big title, one-sentence hook, **Start the lesson**, **↻ Resume from m:ss** (when suspended), meta chips (minutes, hands-on moments, activities, captions), the approved guide character if used, and a hero picture. In the legacy reference, this is followed by "Choose your path" if no path was preset. For the target three-package model, each package is already a specific pathway and must not show an in-package pathway chooser; the platform/backend selects which package to launch. End: "Topic complete" badge, key takeaways, next topic (**[AMENDED v1.5]** the next part when a topic is split into parts), **Finish topic** (the only action that writes `completed`), **Watch again**, **Chapters**.
+**[ADDED v1.6]** **Start the lesson** opens the introduction (27.16). Title: kicker, big title, one-sentence hook, **Start the lesson**, **↻ Resume from m:ss** (when suspended), meta chips (minutes, hands-on moments, activities, captions), the approved guide character if used, and a hero picture. In the legacy reference, this is followed by "Choose your path" if no path was preset. For the target three-package model, each package is already a specific pathway and must not show an in-package pathway chooser; the platform/backend selects which package to launch. End: "Topic complete" badge, key takeaways, next topic (**[AMENDED v1.5]** the next part when a topic is split into parts), **Finish topic** (the only action that writes `completed`), **Watch again**, **Chapters**.
 
 ### 27.9 Visual rules **[MANDATORY]**
 **Professional 3D and cinematic visual direction for every package**
@@ -1410,16 +1427,16 @@ Title: kicker, big title, one-sentence hook, **Start the lesson**, **↻ Resume 
 Narrator visible only during narration on content screens; hidden during hands-on moments, activities and the front screens. Sound effects (`E.sfx`: pop, ding, no, tada) and soft background music with a toggle.
 
 ### 27.11 Progress policy
-POC default: no progress lock (`E.LOCK=false`): the learner can seek and skip anywhere. State the value in every release (rule 22).
+POC default: no progress lock (`E.LOCK=false`): the learner can move with the seek bar and the chapters list. The concept index numbers are never a way to skip, whatever the value (27.13) **[AMENDED v1.6]**. State the value in every release (rule 22).
 
 ### 27.12 Accessibility baseline
 Every control has an `aria-label`; captions are an `aria-live` region; keyboard: Space, ←/→, `c`; captions toggle; reduced-motion is respected for panel animations; the spoken-text screen is `aria-hidden` because captions carry the same text. Wider audits are **[TBC]** (Section 11.5).
 
-### 27.13 Concept index, 1 to n **[MANDATORY]**
-**Status: required, not yet implemented in the shared core (TD-21).** Learners must be able to click a number and switch directly from any concept to any other within the topic.
+### 27.13 Concept index, 1 to n: progress only **[MANDATORY] [AMENDED v1.6]**
+**Status: built in the shared core of `Reference/`; not yet in the older `electricity/` core (TD-21).** The numbers show learners how far they have come. **They are not a way to move through the lesson: a learner must not be able to skip by clicking, tapping or selecting a number.**
 
 **What is numbered**
-1. Each main screen of the topic (27.3) is one concept, numbered from 1 in lesson order. The recap is included, so every part of the topic can be reached. The title, path-choice and end screens are not numbered.
+1. Each main screen of the topic (27.3) is one concept, numbered from 1 in lesson order. The recap is included. The title, path-choice, introduction (27.16) and end screens are not numbered.
 2. The first scene of each concept carries its short title, for example `concept:'Electric circuit'`. Following scenes without a `concept` title, including `_i` and `_a` extras, belong to the same concept. The numbers therefore mean the same thing on all three paths.
 3. The number *n* is counted from the scene list. Never type it by hand.
 4. The chapters list stays, and shows the same numbers and titles from the same data.
@@ -1428,28 +1445,23 @@ Every control has an `aria-label`; captions are an `aria-live` region; keyboard:
 
 | Item | Rule |
 |---|---|
-| Visibility | Always on screen during the lesson, including hands-on moments, activities and the end screen. Hidden on the title and path-choice screens |
-| Label | The number on the button; the concept title on hover and keyboard focus, and in the chapters list for touch users |
+| Visibility | Always on screen during the lesson, including hands-on moments, activities and the end screen. Hidden on the title and path-choice screens and during the introduction |
+| Label | The number; the concept title appears when the pointer rests on it, and in the chapters list |
+| Behaviour | None. No click, tap, keyboard focus, hand cursor or hover effect that suggests a button |
 | Current | Forest `#084734` fill, white number, gold `#ffbd00` ring |
 | Completed | Leaf `#e9f3e4` fill, forest number, small tick |
 | Not completed | White fill, forest number, line `#e4e6de` border |
-| Size | 56 px on the stage. On touch screens the tap area is at least 44 CSS px after scaling; if the row does not fit, it scrolls sideways and keeps the current number in view |
+| Size | 56 px on the stage. If the row does not fit, it keeps the current number in view |
 
 A concept is **completed** when it has played to its end and all its hands-on moments and activities on the chosen path are finished. Jumping past a concept does not complete it.
 
-**What happens on a click**
-1. The lesson goes to the start of that concept and plays. No concept is locked and there is no confirmation message.
-2. The current narration, sound effect, animation, open hands-on moment or activity panel is closed first. Two voices must never overlap.
-3. Finished work, answers and reflection text are kept. An unfinished moment is left unfinished and opens again when the learner returns to it.
-4. Progress is saved with `E.save()`. The index never calls the LMS.
-5. As the video plays on, the current number moves by itself. It also follows the seek bar, the chapters list, **Rewatch** and **Resume**.
+**How it follows the lesson**
+1. The current number moves by itself as the video plays. It also follows the seek bar, the chapters list, **Rewatch** and **Resume**.
+2. A number gets its tick only when its concept is completed, as defined above.
+3. The index never changes the lesson position, the learner's answers or the LMS status. Only **Finish topic** writes `completed` (Section 9.4).
+4. Completed marks are saved in the `seen` key (Section 9.2). An older attempt without `seen` still resumes; its marks start empty.
 
-**Limits**
-- The index does not change completion: only **Finish topic** writes `completed` (Section 9.4).
-- Free switching needs `E.LOCK=false` (27.11). A release with `E.LOCK=true` must first decide, under Section 21, how the index behaves.
-- Completed marks are saved in the `seen` key (Section 9.2). An older attempt without `seen` still resumes; its marks start empty.
-
-**Accessibility:** the index is a `<nav aria-label="Concepts">` of real buttons, labelled for example "Concept 3 of 10: Electric circuit, completed", with `aria-current="step"` on the current one. State is never shown by colour alone. When a number has focus, Space and Enter open that concept and must not also trigger the player's play/pause shortcut.
+**Accessibility:** the index is a list labelled "Concepts", not a set of buttons. Each item is labelled for example "Concept 3 of 10: Electric circuit, completed", with `aria-current="step"` on the current one. Items cannot take keyboard focus. State is never shown by colour alone.
 
 **Where it is built:** once, in the shared core of the reference lesson (`engine.js`, `video.css` and, where needed, `boot.js`), then synced to every topic. A topic supplies only its `concept` titles. Packages already uploaded get the index only after they are rebuilt and uploaded again.
 
@@ -1468,6 +1480,21 @@ A concept is **completed** when it has played to its end and all its hands-on mo
 - The three packages may use different pacing and activity counts, but each must independently remain within the 10-minute cap while covering the same essential prescribed topic outcomes.
 - If the complete essential topic cannot be taught responsibly within 10 minutes, stop and raise the scope decision with the content owner. Do not silently exceed the limit or split/relabel the NCERT topic without approval.
 
+### 27.16 Introduction: topic name and learning objectives **[MANDATORY] [ADDED v1.6]**
+Every package opens with a short animated introduction. It plays when the learner presses **Start the lesson**, before SCREEN 01.
+
+| Item | Rule |
+|---|---|
+| Content | First the topic name: the exact NCERT heading (27.14) and, in a split topic, the part number and part title. Then two or three learning objectives |
+| Length | **20 seconds at most**, from its first frame to the start of SCREEN 01, measured with the recorded voice. Aim for 18 or less, so that a change of voice does not take it over the limit. It counts towards the 10 minutes (27.15) |
+| Animation | One clear movement at a time: a picture of the topic arrives, the title builds, then each objective appears as the voice names it, with its own picture. Follow 27.9. With reduced motion set, everything appears without movement (27.12) |
+| Wording | From the script. If the script has no introduction, write the objectives from its "Learning objective" fields in short learner language, one line each, and list them in the Reference Pack as added wording |
+| Voice and captions | Narrated in the MyMercurie voice, with captions (27.5) |
+| Numbering | None. It is not a concept, so the concept index is hidden until SCREEN 01 (27.13) |
+| Interaction | None: no hands-on moment and no activity |
+
+In the lesson file it is the first scene, marked `intro:true`, with no `concept` title. `check_lesson.py` stops a build without it and `check_time.py` stops one that is longer than 20 seconds.
+
 ---
 
 ## 28. Short scripts and the three-package build **[ADDED v1.5]**
@@ -1482,7 +1509,8 @@ Each package has its own short, editable script (one file per package). A topic 
 | Header (grade, subject, chapter, topic, part, package ID, NCERT reference, estimated time, opening hook) | The title screen (`SCR00`) and the package metadata. The opening hook is the title screen's one-sentence hook. The estimated time goes on the title-screen chip and into the Reference Pack (27.15) |
 | Note for the development team (optional, in the header) | A package-specific build instruction. It overrides a default in this section only for that package |
 | SCREEN nn – title | One main screen. The title is the chapter name in the chapters list and the concept title in the concept index (28.6) |
-| Learning objective | Not shown to the learner. Used for review and the Reference Pack |
+| INTRODUCTION (optional) **[ADDED v1.6]** | The introduction's narration and on-screen text (27.16). Without it, the developer writes the introduction from the header and the learning objectives |
+| Learning objective | **[AMENDED v1.6]** The full text is not shown to the learner. It is the source for the short objectives in the introduction (27.16), and is used for review and the Reference Pack |
 | Narration | Each paragraph is one narration clip and one caption entry, in order. Record exactly these words, with numbers and symbols spoken as words (27.5) |
 | "(The learner's turn opens here…)" | The hands-on moment opens at this point; narration stops and continues only after the correct response (27.6) |
 | On-screen content | All on-screen text, verbatim. A label before the colon (Heading, Instruction, Rules card, Task 1, Options and so on) names the element; the text after it is what the learner reads |
@@ -1502,6 +1530,7 @@ Package, screen, narration, activity and asset IDs follow the Master Prompt (Sec
 |---|---|
 | Package | As in the script header, for example `MM_C<grade>_<subject>_Ch<nn>_T<nn>_P<nn>_<CORE|ACC|INT>` |
 | Title screen | `<PACKAGE>-SCR00` |
+| Introduction **[ADDED v1.6]** | `<PACKAGE>-SCR00-INTRO`, narration `<PACKAGE>-VO-INTRO-A`, `-B` |
 | Main screens | SCREEN 01, 02 … are `<PACKAGE>-SCR01`, `-SCR02` … |
 | Final screen | Recap is `-SCRnn` and the end screen is `-SCRnn+1` |
 | Narration | Each narration paragraph of a screen is `<PACKAGE>-VO-SCRnn-A`, `-B`, `-C` … in order |
@@ -1521,6 +1550,7 @@ Build every screen on one of these frames. They use the regions in 27.2 and the 
 | F3 Activity | Activities | Centred panel over the dimmed art area: kind label, title, instruction block, work area, **Rewatch**, **Check**, **Continue**; concept index stays visible |
 | F4 Spoken text | An "Opening line" in the script | Picture hidden; the line shown large and centred (27.2); captions hidden (27.12) |
 | F5 Title | Title screen | Forest-green top band, ivory body, hero picture, **Start the lesson**, **↻ Resume**, meta chips (27.8) |
+| F5a Introduction **[ADDED v1.6]** | Introduction (27.16) | Full-screen topic picture; topic name large and centred, then moved to the top; two or three objective cards in a row; captions, mascot and logo as in F1; no concept index |
 | F6 End | End screen | Forest-green "Topic complete" band, key takeaways card, next part or topic card, buttons (27.8) |
 
 Animation words in a visual description ("appears", "builds", "glows") mean a short, clear animation. Use a 0.3 s fade or slide for cards and a 0.4 s fade between screens, keep animated parts a pure function of time (27.9, rule 3), and show end states at once when reduced motion is set (27.12).
@@ -1552,7 +1582,7 @@ Other rules:
 - Feedback and hint text are used exactly as written in the script. Do not add generic "Wrong" or "Try again" messages (27.6).
 
 ### 28.6 Concept index in a short-script package **[MANDATORY]**
-The concept index (27.13) numbers SCREEN 01 to the last main screen, then the recap, in script order. The title and end screens are not numbered. Each number's title is the screen title in the script. In the three-package model each package has its own index; the numbers do not have to match across CORE, ACCELERATE and INTENSIVE, because each package is launched on its own.
+The concept index (27.13) numbers SCREEN 01 to the last main screen, then the recap, in script order. The title, introduction and end screens are not numbered. The numbers show progress and cannot be clicked. Each number's title is the screen title in the script. In the three-package model each package has its own index; the numbers do not have to match across CORE, ACCELERATE and INTENSIVE, because each package is launched on its own.
 
 ### 28.7 Timing and re-timing **[MANDATORY]**
 - Estimate each package's time as: narration time (from clip lengths, or 2.15 words per second with the gaps in 27.5) + reading time for on-screen text + response-time allowances for each hands-on moment and activity (28.5) + feedback and transitions.

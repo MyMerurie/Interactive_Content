@@ -120,6 +120,8 @@ Either option writes `<name>_WIP.zip`. Never upload a `_WIP` file.
 |---|---|
 | Package | IDs or names differ from the rule, the path is not fixed, a path switch or the question-bank round is present, or the end screen has no takeaways or next topic |
 | NCERT | Textbook, edition, chapter title, heading or pages are blank |
+| Introduction | The first scene is not an introduction (`intro:true`) with no number, turn or activity |
+| Concept index | The shared core still lets a learner click the numbers |
 | Screens | The spoken opening, tap hook, predict-then-try or recap card is missing, or an unsplit topic does not have 6 to 10 concepts |
 | Narration | A line contains digits or symbols |
 | Hands-on | An instruction, wrong-try message or confirmation is missing, or feedback only says "Try again" |
@@ -130,7 +132,7 @@ Warnings cover long lines, very short instructions, missing hints and unused pic
 
 ### check_time.py
 
-Adds up the video, reading, the learner's turns and feedback, and stops above 10 minutes. `--detail` lists every scene. The reading speed and seconds per response in `timing.json` are **assumptions**, not values from CLAUDE.md. Correct them after timing real learners. A timed run is still required (Section 27.15).
+Adds up the video, reading, the learner's turns and feedback, and stops above 10 minutes. It also stops when the introduction is longer than 20 seconds. `--detail` lists every scene. The reading speed and seconds per response in `timing.json` are **assumptions**, not values from CLAUDE.md. Correct them after timing real learners. A timed run is still required (Section 27.15).
 
 ### check_core.py
 
@@ -158,7 +160,7 @@ A browser page that acts as a strict SCORM 1.2 LMS. Start a local server:
 python -m http.server 8770 --bind 127.0.0.1
 ```
 
-Open `http://localhost:8770/tools/mock_lms.html?lesson=potential_difference/p01/core/lesson`, press **Run all tests** and keep the tab visible. It plays every hands-on moment and activity, then tests resume, **Finish topic**, closing, an LMS that refuses to save, and running with no LMS. Copy the report into the Reference Pack.
+Open `http://localhost:8770/tools/mock_lms.html?lesson=potential_difference/p01/core/lesson`, press **Run all tests** and keep the tab visible. It checks the introduction and that the progress numbers cannot be clicked, plays every hands-on moment and activity, then tests resume, **Finish topic**, closing, an LMS that refuses to save, and running with no LMS. Copy the report into the Reference Pack.
 
 For the reference lesson, choose the path in the page. Its one expected failure is `cmi.interactions.0.type = "other"`, the known defect TD-05. New packages do not trigger it, because they have no question-bank round.
 
@@ -178,7 +180,7 @@ These rules need a change to the shared core in the reference lesson (Section 21
 
 | Rule | Today |
 |---|---|
-| Concept index, 1 to n (27.13) | Not built (TD-21). The tools record the concept titles and warn |
+| Concept index, 1 to n (27.13) | Built in `Reference`, progress only. Not built in `electricity` (TD-21); there the tools record the concept titles and warn |
 | Drag activities by keyboard (28.5) | Cards cannot be dropped with the keyboard |
 | Hint after 7 or 12 seconds (28.5) | Only tap moments do this |
 
