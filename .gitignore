@@ -10,6 +10,8 @@ __pycache__/
 .env
 .env.*
 .claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md
 
 # OS files
 .DS_Store

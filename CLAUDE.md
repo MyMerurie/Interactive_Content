@@ -1135,7 +1135,7 @@ The canonical list a Reference Pack (Section 1.6) draws from. **A pack may cite 
 | REF-S4 | R-SPEC | ADL, *SCORM 2004 4th Edition* documentation | Comparison in Section 4 only; **not** a build target today | as above |
 | REF-L1 | R-LESSON | **Reference implementation:** `electricity/` — Class 10 Science Ch 11 Topic 1 (lesson source `electricity/lesson/`, config `electricity/topic.json`, shared tools `tools/`, package `electricity/C10_Science_Ch11_T1_Electric_Current_and_Circuit_SCORM12.zip`) | Engine, bridge, kit, voice approach, design, build | In the workspace |
 | REF-L2 | R-LESSON | Class 9 Science Ch 3 SCORM lesson (`reference_ch3`) — the original look, voice and engine reference | Design and voice lineage | **Not in the workspace — TBC (2.4)** |
-| REF-D1 | R-DOC | This document, with its version | All | `SCORM_DEVELOPMENT_GUIDELINES.md` |
+| REF-D1 | R-DOC | This document, with its version | All | `CLAUDE.md` |
 | REF-D2 | R-DOC | Architecture decision records | Section 21 | `docs/adr/` (proposed, not yet created) |
 | REF-C1 | R-SRC | Project image library (`Images/`) — the only source of lesson visuals; the previously rejected library must not be used | Rule 20 | In the workspace |
 | REF-C2 | R-SRC | The topic's curriculum text and approved script (for Ch 11 T1: the NCERT Class 10 Science "Electricity" chapter and the supplied Topic 1 script) | Content | Per topic; the source file is named in the pack **[TBC: where source PDFs are kept]** |

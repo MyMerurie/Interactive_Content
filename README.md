@@ -1,9 +1,42 @@
-# Interactive Content
+# SCORM package workflow
 
-SCORM 1.2 interactive video lessons for MyMercurie.
+## 1. From script to LMS
 
-New here? See the one-page [workflow diagram](WORKFLOW.md).
+```mermaid
+flowchart TD
+    A["Get the script, NCERT pages and pictures"] --> B["Create the topic folder"]
+    B --> C["Write the lesson"]
+    C --> D["Add the voice and build the package"]
+    D --> E["Test it"]
+    E --> F["Add it to the Claude project"]
+    F --> G{"Claude check passed?"}
+    G -- No --> C
+    G -- Yes --> H["Team review"]
+    H --> I["Project owner uploads it to the LMS"]
+```
 
-Start with [SCORM_DEVELOPMENT_GUIDELINES.md](SCORM_DEVELOPMENT_GUIDELINES.md): how lessons are built, packaged, tested and reviewed.
+## 2. Three packages for every topic
 
-The shared build tooling is in [tools/](tools/). The reference lesson it builds from (`electricity/`) is not in this repository yet, so scaffolding and core checks cannot run until it is added.
+```mermaid
+flowchart LR
+    T["One NCERT topic"] --> C["Core package"]
+    T --> A["Accelerate package"]
+    T --> I["Intensive package"]
+    C --> M["Each one: 10 minutes at most"]
+    A --> M
+    I --> M
+```
+
+## 3. The Claude check
+
+```mermaid
+flowchart LR
+    R["Rules: CLAUDE.md"] --> P["Claude project"]
+    O["Earlier packages"] --> P
+    N["New package"] --> P
+    P --> K["Type /check-package and the file name"]
+    K --> Q{"Any FAIL?"}
+    Q -- Yes --> X["Fix, rebuild, add it again"]
+    X --> N
+    Q -- No --> V["Team review"]
+```

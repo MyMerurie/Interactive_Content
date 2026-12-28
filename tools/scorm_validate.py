@@ -3,7 +3,7 @@
 Usage:  python scorm_validate.py <package.zip>        exit code 1 when there are errors
 Also imported by build_zip.py, which refuses to finish a build that has errors.
 
-Checks (see SCORM_DEVELOPMENT_GUIDELINES.md, Sections 5, 6, 7):
+Checks (see CLAUDE.md, Sections 5, 6, 7):
   errors   unsafe entry names, manifest not at root, malformed XML, schemaversion not 1.2, case-only duplicates,
            resource without a valid adlcp:scormtype, launch file missing, declared-but-missing files,
            duplicate identifiers, item pointing at an unknown resource, external (http/https) references in

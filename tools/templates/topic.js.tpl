@@ -1,6 +1,6 @@
 /* @@CLASS_LABEL@@, Chapter @@CHAPTER@@. Topic @@TOPIC@@: @@TITLE@@.
    Source: TODO-TOPIC name the curriculum text and the approved script (Reference Pack, R-SRC).
-   Reference lesson followed: electricity/ (Class 10 Science Ch 11 Topic 1). Read SCORM_DEVELOPMENT_GUIDELINES.md Sections 26 and 27 first.
+   Reference lesson followed: electricity/ (Class 10 Science Ch 11 Topic 1). Read CLAUDE.md Sections 26 and 27 first.
    Every "TODO-TOPIC" below must be replaced before a release build: tools/build_zip.py refuses to build while one remains. */
 (function(){
 var A=window.ART,F=window.FIG||{},C=A.C;

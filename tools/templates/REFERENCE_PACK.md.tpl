@@ -1,7 +1,7 @@
 ## Reference Pack
 **Change / topic:**  @@CLASS_LABEL@@ Chapter @@CHAPTER@@ Topic @@TOPIC@@: @@TITLE@@
 **Type:**  new lesson
-**Written against:**  SCORM_DEVELOPMENT_GUIDELINES.md version TODO-TOPIC (copy the version from its header)
+**Written against:**  CLAUDE.md version TODO-TOPIC (copy the version from its header)
 
 ### R-SPEC — specifications relied on (name + section/element)
 - REF-S1 SCORM 1.2 RTE: cmi.core.lesson_status, cmi.suspend_data, cmi.core.session_time (unchanged core bridge)
@@ -14,7 +14,7 @@
 - Deviations from it and why: TODO-TOPIC none | list
 
 ### R-DOC — project standards applied
-- SCORM_DEVELOPMENT_GUIDELINES.md sections: 5, 6, 8, 9, 13.2, 16, 17, 26, 27
+- CLAUDE.md sections: 5, 6, 8, 9, 13.2, 16, 17, 26, 27
 - ADR(s): none
 
 ### R-SRC — source material used
