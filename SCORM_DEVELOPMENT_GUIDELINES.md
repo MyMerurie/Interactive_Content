@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Status** | Version 1.2 — general standard plus a working new-topic pipeline (1.0 was written against one lesson) |
-| **Written** | 2026-12-22 |
+| **Status** | Version 1.5 — adds Section 28: how to build packages from short scripts (field mapping, ID derivation, frames, logo and mascot, interaction timing by package, concept index, timing and re-timing). 1.4 added mandatory NCERT naming and a 10-minute maximum per independent package. 1.3 added the clickable concept index, 1 to n. |
+| **Written** | 2026-12-22 (v1.4); updated 2026-12-26 (v1.5) |
 | **Applies to** | **Every** SCORM lesson, tool and integration produced for MyMercurie, now and in future: every class, subject, chapter and topic, and any platform-side code that launches or tracks them |
 | **Based on** | Direct inspection of the files named in this document (paths are relative to `poc/` unless stated) |
 | **Reference implementation** | `electricity/` (Class 10 Science Ch 11 Topic 1), package `C10_Science_Ch11_T1_Electric_Current_and_Circuit_SCORM12.zip` (84 files, 2.7 MB). It is the **worked example** that every rule is illustrated with. It is not the scope of the rules |
@@ -11,6 +11,20 @@
 
 > **Read this first — what this document is and is not.**
 > This workspace contains **one SCORM implementation: the lesson-side (client) SCORM 1.2 bridge and the package builder** for the Class 10 Science Ch 11 Topic 1 lesson. It does **not** contain a SCORM upload service, a package extractor, a database, a tracking/reporting API, or an LMS. The sibling repositories `MyMercurie/` (Java backend, React frontend, Python AI) and `Athleet/` were searched for any SCORM code and none was found. Every section that would normally describe those layers says so plainly and marks the open points **TBC**. Nothing in this document describes functionality that was not found.
+
+
+## Change log for version 1.5
+
+All additions are marked **[ADDED v1.5]** and amendments **[AMENDED v1.5]**. Nothing from version 1.4 was removed, except the rules that put a practice question-bank round in new packages.
+
+| Where | Change |
+|---|---|
+| Section 28 (new) | How to build a package from a short script: 28.1 script fields, 28.2 ID derivation, 28.3 screen frames, 28.4 logo and mascot, 28.5 interaction timing and support by package, 28.6 concept index, 28.7 timing and re-timing, 28.8 narration written with digits |
+| 27.2 Narrator row | Amendment note: new packages use the approved mascot as a face-and-head badge (28.4) |
+| 27.8 End screen | Amendment note: when a topic is split into parts, "next topic" shows the next part |
+| 27.10 Mascot | Amendment note: pointer to 28.4 |
+| Table of contents | Section 28 added |
+
 
 ---
 
@@ -69,6 +83,7 @@ What you get: the **same engine, look, voice approach, three learning paths, SCO
 25. [Glossary, references and the TBC register](#25-glossary-references-and-the-tbc-register)
 26. [New-topic recipe: from this document and a reference package to a new SCORM package](#26-new-topic-recipe-from-this-document-and-a-reference-package-to-a-new-scorm-package)
 27. [Design and methodology specification](#27-design-and-methodology-specification)
+28. [Short scripts and the three-package build](#28-short-scripts-and-the-three-package-build-added-v15) **[ADDED v1.5]**
 
 ---
 
@@ -156,6 +171,19 @@ Rules for the pack:
 
 ### 2.1 What is delivered **[EXISTING]**
 One **SCORM 1.2** package per lesson topic. It contains a **single SCO** (one launchable page, `index.html`) that plays an interactive video lesson: a timeline of scenes with narration, captions, "hands-on" pauses and activities. Three learning paths (called *tiers* in code) exist: `I` Intensive (Seedling), `C` Core (Sapling), `A` Accelerate (Canopy).
+
+### 2.1a Required target delivery model: three independent packages **[MANDATORY TARGET]**
+
+The current reference implementation described in 2.1 is a single topic package with three internal tiers. The required target for newly authored topic content is different:
+
+- Produce **three separate, independently launchable SCORM packages for every topic**: CORE, ACCELERATE and INTENSIVE.
+- Each package contains the complete topic learning experience for its pathway. Do not combine the three experiences into one package with an internal pathway chooser, branching or conditional pathway screens.
+- Each package must have its own opening, concept sequence, activities, narration, completion state and package-specific assets/metadata.
+- The three packages cover the same prescribed topic and essential curriculum outcomes, with differentiated explanations, scaffolding, pacing, examples and challenge.
+- **Package assignment and launch selection belong to the MyMercurie backend/platform team.** The lesson author and SCORM package must not decide which learner receives which package, implement learner classification, or implement package-switching logic.
+- The backend may select and launch the appropriate package. This document does not claim that this backend functionality already exists; its implementation and integration remain the technology team's responsibility.
+
+Because this target differs from the existing single-package/three-tier reference architecture, implementation changes to the shared engine, package builder or launch integration must follow the architecture-change process in Section 21. Do not silently describe the target architecture as already implemented.
 
 ### 2.2 What the SCO reports to an LMS **[EXISTING]**
 
@@ -506,6 +534,8 @@ E.S = { tier:null, t:0, maxT:0, done:{}, hands:{}, data:{}, quiz:null, fixed:{},
 | `quiz`, `fixed` | Saved but **not used anywhere else** — vestigial (TD-13) | Yes |
 | `returnTo` | Transient "rewatch then return" marker | No |
 
+**New key required by the concept index (Section 27.13), not yet in the code:** `seen`, an object `{ 'firstSceneId': 1 }` with one entry per concept played to its end. Saved: yes. It is keyed by scene id, not by number, so it survives renumbering.
+
 No percentage progress is reported to the LMS. The progress bar is a UI element only.
 
 ### 9.3 Resume and bookmarking **[EXISTING]**
@@ -588,6 +618,8 @@ Use only values from the SCORM 1.2 vocabulary (Section 8.6). The existing `'othe
 ### 11.3 Player and launch **[EXISTING]**
 Title screen (`boot.js`) → optional path choice → timeline playback. Controls: play/pause, back 10 s, chapters, captions (CC), speed, music, mute, full screen; keyboard Space, ←/→ (±5 s), `c`. Hands-on moments pause the video until solved; activities auto-continue after feedback (the practice checkpoint waits for the learner).
 
+**[MANDATORY, not yet implemented — TD-21]** The player also shows a clickable concept index, 1 to n, for direct switching between concepts (Section 27.13).
+
 ### 11.4 Resume, loading and error states **[EXISTING / DEBT]**
 - Resume: see 9.3.
 - Audio clips load lazily; load and play failures are swallowed (`.catch(function(){})`). There is no visible loading or error state for audio. **[RECOMMENDED]** add one before production.
@@ -637,7 +669,7 @@ There is **no database** in this workspace for SCORM. The only persistence is:
 No tables, entities, constraints, indexes or migrations were found. **[TBC]** The platform's attempt, progress and score storage.
 
 ### 13.2 `suspend_data` is a data contract **[MANDATORY]**
-Current JSON keys: `tier, t, maxT, done, hands, data, quiz, fixed, complete`.
+Current JSON keys: `tier, t, maxT, done, hands, data, quiz, fixed, complete`. The concept index adds `seen` (Sections 9.2, 27.13); re-measure the worst case when it is added.
 1. **Add keys; do not rename or remove keys** without a migration path: learners already have suspended attempts in this shape.
 2. Reading code must tolerate missing keys (as `boot.js` does with `if(saved[k]!=null)`).
 3. Budget: ≤ 4000 characters total; measure the worst case before adding state (current worst case 949).
@@ -786,6 +818,7 @@ Each file opens with a one-line purpose comment (existing practice). Explain *wh
 | Regression | Existing counts in 17.1 unchanged unless the change intentionally alters content |
 | Errors | API absent, API returns `'false'`, invalid `suspend_data`, `localStorage` blocked: lesson keeps running |
 | Data size | Worst-case `suspend_data` < 4000 characters |
+| Concept index | On each path: every number 1 to n opens the right concept, forwards and backwards, including from inside a hands-on moment and an activity; no audio overlaps; earlier answers are kept; marks are restored on resume; works by keyboard and touch |
 
 ### 17.3 Version expectations
 | Test | SCORM 1.2 (this project) | SCORM 2004 (if added) |
@@ -814,6 +847,7 @@ No compatibility matrix exists. **[PROPOSED]** run the package in SCORM Cloud an
 - [ ] Mock-LMS sequence matches 17.4
 - [ ] All three paths completed; counts in 17.1 match or the change explains the difference
 - [ ] Resume tested
+- [ ] Concept index tested on all three paths (17.2)
 - [ ] No new `console.error`; no `undefined`/`NaN` text on screen
 - [ ] Worst-case `suspend_data` measured
 - [ ] Standalone mode still works
@@ -844,7 +878,7 @@ No compatibility matrix exists. **[PROPOSED]** run the package in SCORM Cloud an
 17. **`suspend_data` is a contract:** add keys only, tolerate missing keys, stay under 4000 characters, measure the worst case.
 18. **No learner data in logs, URLs, `innerHTML` or `postMessage` payloads.**
 19. **Package contents are exactly what the manifest declares.** No dev or build artefacts ship; the launch file is declared.
-20. **Visuals come only from the project image library** (`Images/`, optimised into `lesson/assets/img/`). The previously rejected image library must not be used. Circuits are assembled from the kit pictures and plain lines.
+20. **Visuals use approved project assets.** Reuse suitable images from `Images/`, optimised into `lesson/assets/img/`; where the library is insufficient, create or commission new assets through the approved workflow under Section 27.9 and record approval. The previously rejected image library must not be used. Circuits are assembled from accurate approved component visuals and plain lines; do not use unsuitable imagery merely to avoid creating a needed asset.
 21. **Narration always comes from the lesson file.** Re-extract the script (`tools/extract_lines.js`) and regenerate clips (`tools/make_voice.py`) after any wording change; captions and voice must never diverge.
 22. **A release states its `E.LOCK` value** and its path-mix settings in the pull request.
 23. **Do not put the work under a new tool or stack** (bundler, framework, TypeScript) without Section 21 approval.
@@ -853,6 +887,7 @@ No compatibility matrix exists. **[PROPOSED]** run the package in SCORM Cloud an
 26. **Every rule and design choice cites its reference** (specification section, this document's section, reference lesson path, or source material). Uncited choices are treated as undocumented assumptions.
 27. **Topic-specific values are never baked into shared code.** Titles, ids, file names, counts and thresholds come from the topic's own configuration (`topic.json` and the `TOPIC` block), not from edits to shared files. `tools/check_core.py` detects a forked core.
 28. **Each new topic records its own baseline** (hands-on moment and activity counts per path, narration clip count, package size, worst-case `suspend_data`) in its Reference Pack.
+29. **Every topic has the clickable concept index, 1 to n** (Section 27.13). It is built once in the shared core and generated from the topic's scene list. Never build it inside a single topic and never type the numbers by hand.
 
 ---
 
@@ -907,11 +942,14 @@ Copy into every SCORM-related pull request. Unchecked boxes need a written reaso
 - [ ] Built by `tools/build_zip.py`; validator shows no errors and no new warnings; `check_core.py` clean
 - [ ] Launch file declared; no dev artefacts shipped; names follow Section 16.2
 - [ ] Package size noted
+- [ ] Exact NCERT class, subject, chapter and topic names and sequence verified against the specified textbook edition (27.14)
+- [ ] Each of CORE, ACCELERATE and INTENSIVE is independently timed and is no longer than 10 minutes end to end, including learner interactions (27.15)
 
 **Testing**
 - [ ] All three paths run end to end; counts match the topic's recorded baseline (17.1), or the change explains why not
 - [ ] Error scenarios tried (no API, API returns false, bad suspend data)
 - [ ] No new console errors, no `undefined`/`NaN` on screen
+- [ ] Concept index shows 1 to n, and every number opens its concept on all three paths (27.13)
 
 **Security and privacy**
 - [ ] No learner data in logs, URLs, `innerHTML`, `postMessage`
@@ -1035,6 +1073,7 @@ These are findings, **not rules**. They describe the code as inspected on 2026-1
 | TD-18 | No audio loading/error state in the UI | `engine.js` | Silent failure on slow networks | Visible state |
 | TD-19 | Reference lesson and plan document named in project notes are absent | Section 2.4 | Unverifiable lineage | Restore or remove the references |
 | TD-20 | Narration is a stand-in voice; the intended voice (Amazon Polly "Kajal") needs AWS credentials | `tools/make_voice.py` | Production voice not yet in the package | `aws configure`, then `python tools/make_voice.py --topic <dir> --provider polly --force` |
+| TD-21 | Concept index (1 to n) is required but not yet built | Section 27.13; the player has only the chapters list | Learners cannot switch concepts from an always-visible index | Add it once to the shared core in the reference lesson (Section 21), then `check_core.py --sync` each topic and rebuild |
 
 ---
 
@@ -1080,6 +1119,8 @@ A document does not enforce anything. Items marked **[EXISTING]** are built (the
 | **Tier / path** | `I` Intensive, `C` Core, `A` Accelerate |
 | **Hands-on moment** | A pause in the video that the learner must solve (tap, drag, scrub, custom) |
 | **Activity** | A full-panel exercise after a scene |
+| **Concept** | One numbered part of a topic: a main screen (27.3) plus any path-specific extra scenes that belong to it |
+| **Concept index** | The always-visible row of numbers, 1 to n, that opens any concept directly (27.13) |
 | **Checkpoint** | The practice-question hand-over to the platform |
 | **POC** | Proof of concept: today's build, with the progress lock off |
 
@@ -1138,8 +1179,8 @@ This is the procedure that turns **this document + the reference lesson + a new 
 |---|---|---|
 | 1 | **The reference lesson as a source folder** (`electricity/` with `lesson/` and `topic.json`) and the shared `tools/` folder. The zip alone is not enough: it holds the compiled lesson but not the tools or the narration script | The tools copy the shared core from it (`tools/core.json`) |
 | 2 | **This document** (the rules, Section 27 is the design spec) | Standards and design |
-| 3 | **The topic's source material:** curriculum text (book, section, pages) and the approved script | The tools do not write content; invented content is not acceptable (rule 26) |
-| 4 | **Pictures from the project image library** (`Images/`) that fit the topic | Rule 20. If the library has nothing suitable, stop and ask for pictures; do not redraw or use the rejected library |
+| 3 | **The topic's source material:** the relevant NCERT textbook/edition, exact chapter and topic headings, page references, and the approved script | Names and curriculum scope must match NCERT exactly; invented or renamed headings are not acceptable (27.14) |
+| 4 | **Approved project images** (`Images/`) and any approved new visual assets needed for the topic | Follow the 3D/cinematic visual standard in 27.9. If the library has no suitable asset, use the approved workflow to create or commission one and record its source and approval; do not use the rejected library |
 | 5 | **Voice access:** AWS credentials for Polly "Kajal", or the free stand-in (`--provider edge`) | Same voice, rate and provider as the other topics |
 | 6 | Python 3, Node, `pip install mutagen edge-tts`, a browser for testing | Build and test |
 
@@ -1149,7 +1190,7 @@ If only the reference **zip** is available: unpack it into a new empty folder (c
 
 | # | Step | Command / action | Done when |
 |---|---|---|---|
-| 1 | **Read** | Sections 1.6, 8, 9, 16, 17 and 27 of this document | You can say what the three paths, the hands-on kinds and the checkpoint are |
+| 1 | **Read** | Sections 1.6, 8, 9, 16, 17 and 27 of this document | You can say what the three paths and the hands-on kinds are |
 | 2 | **Scaffold** | `python tools/new_topic.py --dir <folder> --class <n> --subject <Name> --chapter <n> --topic <n> --title "<Topic title>"` (add `--with circuit` only for a circuit-drawing topic) | The folder exists; `python tools/check_core.py --topic <folder>` says `clean` |
 | 3 | **Open the Reference Pack** | Fill `<folder>/REFERENCE_PACK.md` as you work (Section 1.6) | Every reference named |
 | 4 | **Plan the screens** | Map the script to screens using the pattern in 27.3, and decide, per screen, the picture, the hands-on and the activity | A list: screen id, chapter name, lines, picture, hands-on, activity, path variants |
@@ -1165,7 +1206,7 @@ If only the reference **zip** is available: unpack it into a new empty folder (c
 | Stays identical (shared core, never edited per topic) | Changes per topic |
 |---|---|
 | `engine.js`, `kit.js`, `kitx.js`, `scorm12.js`, `mascot.js`, `boot.js`, `art.js`, `video.css`, `lesson.css`, fonts, logos | `topic<N>.js` (content and scene list) and its `TOPIC` block |
-| Look and feel, controls, karaoke text, mascot, shell screens, path choice, resume, Finish topic | `figs.js`, optional `circuit.js`-style libraries, `assets/img/*` |
+| Look and feel, controls, karaoke text, mascot, shell screens, resume and Finish topic; the path-choice screen remains part of the legacy reference only | `figs.js`, optional `circuit.js`-style libraries, `assets/img/*` |
 | SCORM bridge, suspend-data shape, manifest generator, validator | `topic.json` (ids, titles, zip name) and `index.html` (generated) |
 | Voice provider, voice and rate | Narration text and the generated clips |
 | Activity and hands-on mechanics | Which ones each topic uses, and their content |
@@ -1188,16 +1229,24 @@ If only the reference **zip** is available: unpack it into a new empty folder (c
 ### 26.5 Definition of done for a new topic
 1. `build_zip.py` produced a zip with **validator clean** and no `TODO-TOPIC` / missing-narration gate.
 2. `check_core.py` is **clean** (or each override has an approved ADR).
-3. All three paths run end to end with the counts recorded as the topic's baseline; no console errors; no `undefined`/`NaN`; the narrator is never visible during a hands-on moment or activity.
+3. Each of the three independent packages (CORE, ACCELERATE and INTENSIVE) runs end to end and is tested separately; record the relevant counts as the topic's baseline; no console errors; no `undefined`/`NaN`; the narrator is never visible during a hands-on moment or activity.
 4. Mock-LMS run shows the standard sequence (17.4) and `completed` after **Finish topic**; resume works; worst-case `suspend_data` measured.
-5. Reference Pack complete; Section 20 checklist ticked.
-6. Nothing was uploaded or published by the author; upload is the project owner's step.
+5. The concept index works in all three independent packages, with consistent concept numbering and titles across CORE, ACCELERATE and INTENSIVE (27.13).
+6. Reference Pack complete; Section 20 checklist ticked.
+7. Nothing was uploaded or published by the author; upload is the project owner's step.
 
 ### 26.6 Instructions for an AI assistant given this document and a reference package **[MANDATORY]**
-1. **Do not modify shared core files.** Work only in the new topic's `topic<N>.js`, `figs.js`, `img/`, `topic.json`, Reference Pack. If the core must change, stop and propose it (Section 21).
+Before authoring, apply the following additional non-negotiable requirements:
+- Create three separate topic packages/scripts—CORE, ACCELERATE and INTENSIVE—according to Section 2.1a. Do not build one new package with three internal tiers. Do not decide learner assignment; backend/platform selection is outside the lesson author's scope.
+- Apply the professional 3D/cinematic visual direction in Section 27.9 to every package, while preserving instructional accuracy, legibility and the approved project visual identity.
+- Follow the complete hands-on and activity instruction standards in Sections 27.6 and 27.7. A student must never have to guess what an interaction asks them to do.
+- Use the one globally approved Indian English voice profile in Section 27.5 for all narration. Do not independently choose or vary voices by package, grade or topic. If the canonical production voice has not been confirmed, flag this as a required project-owner decision before bulk voice generation.
+- Use the exact NCERT chapter and topic names and sequence required by Section 27.14. Do not paraphrase, rename, reorder or invent official chapter/topic headings.
+- Keep each independent SCORM package at or below 10 minutes of estimated learner completion time, including narration, on-screen reading, interactions, feedback and transitions, as defined in Section 27.15.
+1. **Do not modify shared core files.** Work only in the new topic's `topic<N>.js`, `figs.js`, `img/`, `topic.json`, Reference Pack. If the core must change, stop and propose it (Section 21). The concept index (27.13) is core work: if the supplied reference lesson does not have it yet, say so and propose the core change first. Do not leave it out silently and do not build a topic-local copy.
 2. **Use only the supplied script and curriculum.** Split narration into sentences; do not add facts. If the script is missing or ambiguous, ask.
-3. **Use only pictures from the project image library.** If none fit, ask for pictures; do not draw replacements.
-4. **Follow the design and methodology in Section 27 exactly**: same screen pattern, same three paths, same hands-on and activity kinds, same wording style, same voice settings.
+3. **Use approved visuals and the visual workflow in Section 27.9.** Reuse suitable project-library assets; where they are insufficient, create or commission topic-appropriate 3D/cinematic assets through the approved workflow and record approval. Do not use the rejected library.
+4. **Follow the design and methodology in Section 27 exactly**: use the approved screen pattern, create three independent packages (CORE, ACCELERATE and INTENSIVE), apply the appropriate package-specific pedagogy, use the same hands-on and activity standards, and use the one globally approved voice profile. Do not add an in-package path chooser to a new standalone package.
 5. **Run the commands in 26.2 yourself and report real output**: validator, core check, path crawl, mock-LMS log. Never claim a check passed without running it.
 6. **Do not upload, publish or share the package.**
 7. **Treat unknowns as TBC** and list them in your report; do not invent identifiers, source pages or platform behaviour.
@@ -1230,8 +1279,9 @@ What makes a package "the same" as the reference. These values are **[MANDATORY]
 | Spoken-text screen | Big centred words (68 px) on the opening scene, at most **two lines** at a time; each word turns forest-green with a small pop as it is spoken; the picture is hidden while it shows |
 | Hands-on bar | Yellow "✋ YOUR TURN" bar at the bottom (`left 360, bottom 96, width 1200`); hints and feedback appear **inside the bar**, never as a floating bubble |
 | Activity panel | Full panel with a kind label ("Activity n · Sort and classify"), title, body, foot with message, **Rewatch**, **Check**, **Continue** |
-| Narrator | Female cartoon mascot bottom-right with lip-sync; hops to bottom-left if a card would cover her; waves on the title screen |
+| Narrator | Female cartoon mascot bottom-right with lip-sync; hops to bottom-left if a card would cover her; waves on the title screen. **[AMENDED v1.5]** New packages use the approved mascot as a face-and-head badge with the hat, no body (28.4) |
 | Controls | Seek bar with hands-on and activity markers, play/pause, back 10 s, chapters, captions, speed, music, mute, full screen |
+| Concept index | Horizontal row of numbers, 1 to n, in the top strip above the art area (y 24 to 80, starting at x 160), clear of the logo. Stays visible above activity panels (27.13) |
 
 ### 27.3 Lesson methodology: the screen pattern **[MANDATORY]**
 A topic is 6 to 10 screens plus the end screen, in this order of intent. Reference lesson (Ch 11 T1) shown as the example.
@@ -1246,23 +1296,33 @@ A topic is 6 to 10 screens plus the end screen, in this order of intent. Referen
 | 6 | **Quantity and formula** | Build the idea, then explore the relationship with sliders or scrubbing; unit conversions | Current as rate of flow, I = Q/t |
 | 7 | **Worked example** | Solve a textbook example step by step, then the learner solves a similar one | Worked Example 11.1 |
 | 8 | **Real-world tool/application** | Hands-on with the apparatus or application | The ammeter in series |
-| 9 | **Practice checkpoint** | One scene whose activity is `checkpoint`: hands over to the platform question bank | Practice round |
-| 10 | **Recap and bridge** | Key-takeaway card, then a question that leads to the next topic | Topic complete |
+| 9 | **Recap and bridge** | Key-takeaway card, then a question that leads to the next topic | Topic complete |
 
-Not every subject needs every row, but the order, the hook, the predict-then-try step, the checkpoint and the recap-and-bridge are mandatory. Each screen has a chapter name (shown in the chapters list). Target length: about 8 to 12 minutes including interactions (`TOPIC.minutes`).
+Not every subject needs every row, but the order, the hook, the predict-then-try step and the recap-and-bridge are mandatory. Each screen has a chapter name (shown in the chapters list). Each screen is also one numbered concept in the concept index (27.13). Target length: about 8 to 12 minutes including interactions (`TOPIC.minutes`).
 
 ### 27.4 The three paths
 Every path covers the **full** topic and the same learning outcomes; they differ in help and challenge.
 
 | Path | Code | Name | What differs |
 |---|---|---|---|
-| Intensive | `I` | Seedling | Extra guided scenes (`<id>_i`), hints visible from the start, activities split into smaller steps (for example sort in two halves), guided fill-in-the-blank, difficulty mix 70 / 20 / 10 |
-| Core | `C` | Sapling | The baseline: watch, explore and practise; mix 50 / 30 / 20 |
-| Accelerate | `A` | Canopy | Everything in Core plus extra challenge scenes (`<id>_a`): "where could it break?", deeper reasoning, harder numeric tasks, HOTS questions; mix 30 / 40 / 30 |
+| Intensive | `I` | Seedling | Extra guided scenes (`<id>_i`), hints visible from the start, activities split into smaller steps (for example sort in two halves), guided fill-in-the-blank |
+| Core | `C` | Sapling | The baseline: watch, explore and practise |
+| Accelerate | `A` | Canopy | Everything in Core plus extra challenge scenes (`<id>_a`): "where could it break?", deeper reasoning, harder numeric tasks, HOTS questions |
 
 Mechanics: a scene is limited to paths with `tiers:['I']` etc.; a hands-on with `tiers:[…]`; activity text per path as `{I:…, C:…, A:…}`; an activity per path as `activity:{I:'a',C:'b',A:'c'}`. The learner picks the path on a "Choose your path" screen, or the host presets it with `cmi.launch_data = "tier=intensive|core|accelerate"` (or `?tier=`).
 
+**Target for new content:** the three learning experiences are authored and delivered as three independent packages (Section 2.1a), not as three selectable tiers inside one new package. The mechanics above describe the existing reference implementation only. Do not add a path-choice screen to a new standalone pathway package unless the platform team explicitly requires it for a documented compatibility reason. The platform/backend team owns learner-to-package assignment and launch selection.
+
 ### 27.5 Narration and caption style
+
+**Global voice standard — one approved voice across MyMercurie [MANDATORY]**
+- Select one high-quality, natural Indian English voice that is clear, warm, confident and easy for school learners across India to understand. It should sound like an engaging, professional educator—not an exaggerated character, a newsreader or a synthetic/robotic announcer.
+- The selected voice is a **global MyMercurie standard**: the same provider, voice ID/name, language/locale, speaking rate, pitch/style settings and pronunciation conventions must be used for every package, every pathway, every grade, every subject, every chapter and every topic.
+- Do not select a different voice for CORE, ACCELERATE or INTENSIVE. Do not change voices to make one pathway sound younger, more advanced or more remedial. Differentiate the instructional writing, not the speaker identity.
+- Choose and approve the canonical voice once using a representative sample containing explanations, questions, Indian names, subject terminology, numbers, units, symbols and abbreviations. Record the exact provider, voice ID/name, locale, rate and any pronunciation dictionary in the global project configuration and Reference Pack.
+- Once approved, lock the voice profile. Any proposed provider/voice/rate change is a global change and requires review under Section 21; do not make topic-local voice changes.
+- If the preferred provider is temporarily unavailable, do not silently substitute another voice. Use only an explicitly approved fallback, and record the exception. Restore the canonical voice when available. Existing reference settings (Amazon Polly “Kajal”, en-IN, +12%; Edge `en-IN-NeerjaExpressiveNeural`, +12% as a stand-in) are reference facts, not permission to mix voices across lessons. The project owner must confirm which profile is the canonical production voice.
+
 | Rule | Detail |
 |---|---|
 | One caption = one narration clip | `lines[]` of a scene; clip key `<sceneId>_<n>` |
@@ -1285,6 +1345,16 @@ The video pauses until the learner acts, then plays on.
 
 Rules: opens 0.45 s before its line; prompt is one short imperative sentence; **a wrong answer never ends the moment** (hint in the bar, retry); a right answer shows a short confirmation then the video continues automatically; the **narrator is hidden**; on tap moments the target highlights appear after the second miss or after 7 s (12 s on Accelerate), and from the start on Intensive; every hands-on has a `miss` message so the bar never shows an empty or `undefined` text. A hands-on may be limited to some paths.
 
+**Mandatory learner guidance for every hands-on moment**
+- Every hands-on moment must be self-explanatory to a student encountering it for the first time. Never assume the learner will infer the task from an icon, highlighted object or control.
+- Write the complete learner-facing instruction in clear, age-appropriate language. State the action, the object/control to act on, the intended target and, where relevant, the order of actions.
+- For multi-step or unfamiliar interactions, break the task into numbered or sequential steps. Keep the relevant instructions visible while the learner acts; do not rely on a brief pop-up that disappears before the task is completed.
+- Where the mechanic is new, provide a short visual demonstration or guided first attempt before independent interaction.
+- Make the interactive affordances obvious: show what can be tapped, dragged, moved, selected, typed into or adjusted. Use clear labels and visual cues; do not rely on colour alone.
+- Specify the exact response for correct, incorrect, partial and incomplete actions. A wrong action must give a useful, specific hint that tells the learner what to try next; do not use only “Wrong”, “Try again” or unexplained error symbols.
+- Provide progressive support appropriate to the package: more explicit step-by-step scaffolding in INTENSIVE, concise prompts and balanced support in CORE, and clear task framing with greater independence in ACCELERATE.
+- The narrator must not speak over an active hands-on moment or activity. If an instruction needs narration, deliver it before the interaction begins and keep the essential instruction available on screen during the task.
+
 ### 27.7 Activities (after a scene)
 | Helper | Activity |
 |---|---|
@@ -1295,15 +1365,25 @@ Rules: opens 0.45 s before its line; prompt is one short imperative sentence; **
 | `K.choice(id,{options,…})` | Single answer |
 | `K.numeric(id,{rows,…})` | Typed numbers, with `seq:true` to reveal rows one by one, unit and tolerance checks |
 | `A.reflect` | Ungraded free-text reflection (≤ 400 characters) |
-| `A.checkpoint` | Hand-over to the platform question bank (id `CH<n>-T<nn>-PC`, up to 5 questions, topic list, difficulty mix per path) |
 
-Rules: feedback is specific to the mistake (`why`, `hint`, `bad`); after success the lesson **carries on by itself** after a short read time ("Carrying on in Ns…" with a **Continue now** button), except the checkpoint, which waits for the learner; every activity has **Rewatch**; the narrator is hidden.
+Rules: feedback is specific to the mistake (`why`, `hint`, `bad`); after success the lesson **carries on by itself** after a short read time ("Carrying on in Ns…" with a **Continue now** button); every activity has **Rewatch**; the narrator is hidden.
+
+**Mandatory activity instruction standard:** Every activity panel must tell the learner, in complete and explicit language, (1) what the task is, (2) exactly what to do, (3) which objects or controls to use, (4) where or in what order to act, and (5) what counts as completion. A short label such as “Sort the cards” is insufficient if the learner needs to know the sorting rule. State the actual rule. For example, name the categories and explain what makes an item belong in each category. For sequencing, state what is being ordered and the basis for the order. For labelling, identify what each label represents or where it should be placed. For numeric tasks, state what value to calculate or enter and the expected unit. Demonstrate unfamiliar mechanics before asking the learner to perform them. All instructions and feedback must be authored verbatim in the script.
 
 ### 27.8 Title, path choice and end screens
-Title: kicker, big title, one-sentence hook, **Start the lesson**, **↻ Resume from m:ss** (when suspended), meta chips (minutes, hands-on moments, activities, captions), the waving mascot and a hero picture. Then "Choose your path" if no path was preset. End: "Topic complete" badge, key takeaways, next topic, **Finish topic** (the only action that writes `completed`), **Watch again**, **Chapters**.
+Title: kicker, big title, one-sentence hook, **Start the lesson**, **↻ Resume from m:ss** (when suspended), meta chips (minutes, hands-on moments, activities, captions), the approved guide character if used, and a hero picture. In the legacy reference, this is followed by "Choose your path" if no path was preset. For the target three-package model, each package is already a specific pathway and must not show an in-package pathway chooser; the platform/backend selects which package to launch. End: "Topic complete" badge, key takeaways, next topic (**[AMENDED v1.5]** the next part when a topic is split into parts), **Finish topic** (the only action that writes `completed`), **Watch again**, **Chapters**.
 
 ### 27.9 Visual rules **[MANDATORY]**
-1. **Only pictures from the project image library** (`Images/`), optimised to WebP/PNG in `assets/img/`. The previously rejected library must not be used.
+**Professional 3D and cinematic visual direction for every package**
+- Every new CORE, ACCELERATE and INTENSIVE package must use a consistent, premium visual direction built around professional, high-quality 3D imagery and cinematic composition. Use this treatment for the topic's key scenes and concept-bearing visuals; do not rely on generic stock-photo collages, flat clip-art or decorative filler.
+- Visuals should have purposeful composition, realistic materials and proportions, considered lighting, depth, clean backgrounds and clear focal hierarchy. The result should feel polished and engaging for school learners while remaining academically credible.
+- Use 3D renders, cinematic illustrations or carefully art-directed visual assets where they genuinely help explain the concept. Do not force cinematic effects onto diagrams, equations, labels or interfaces where clarity is more important.
+- Scientific, mathematical and technical diagrams must remain accurate, legible and unambiguous. Labels, arrows, scale, direction and component relationships must never be sacrificed for visual drama.
+- Maintain a coherent MyMercurie visual identity across CORE, ACCELERATE and INTENSIVE, and across all grades, subjects, chapters and topics. Package-specific differences may change the instructional scene or level of detail, but must not make the three packages look like unrelated products.
+- Reuse approved project-library assets where suitable. If the library does not contain an asset that meets the topic's instructional and visual needs, create or commission a new 3D/cinematic asset through the approved workflow and record its source and approval. Do not silently substitute an unsuitable image or invent a technical diagram.
+- Each package must include a package-specific visual/asset inventory with asset IDs, intended screen use, composition, labels, variants and accessibility descriptions.
+
+1. Reuse suitable approved pictures from the project image library (`Images/`), optimised to WebP/PNG in `assets/img/`). Where the library is insufficient, create or commission new assets through the approved workflow in this section. The previously rejected library must not be used.
 2. Diagrams that need parts (for example circuits) are **assembled from the library's part pictures** plus plain drawn lines (the library has no straight-wire image). No redrawn replacements for pictures that exist.
 3. Pictures are placed by a figure function in `figs.js` returning an SVG string on 1200 × 800; animated parts are a pure function of time, so seeking always shows the right frame; static pictures are separated from the animated layer with `<!--dyn-->` (`K.put`).
 4. Open diagrams with room to breathe: one idea per picture, big parts, labels short and never on top of wires, captions, cards or the hands-on bar. A student must understand a diagram at one glance.
@@ -1311,6 +1391,8 @@ Title: kicker, big title, one-sentence hook, **Start the lesson**, **↻ Resume 
 6. Hands-on and activity visuals sit inside the art area; cards use x ≥ 1160.
 
 ### 27.10 Mascot and sound
+**[AMENDED v1.5]** For the approved mascot's crop, badge and visibility in new packages, see 28.4.
+
 Narrator visible only during narration on content screens; hidden during hands-on moments, activities and the front screens. Sound effects (`E.sfx`: pop, ding, no, tada) and soft background music with a toggle.
 
 ### 27.11 Progress policy
@@ -1318,6 +1400,152 @@ POC default: no progress lock (`E.LOCK=false`): the learner can seek and skip an
 
 ### 27.12 Accessibility baseline
 Every control has an `aria-label`; captions are an `aria-live` region; keyboard: Space, ←/→, `c`; captions toggle; reduced-motion is respected for panel animations; the spoken-text screen is `aria-hidden` because captions carry the same text. Wider audits are **[TBC]** (Section 11.5).
+
+### 27.13 Concept index, 1 to n **[MANDATORY]**
+**Status: required, not yet implemented in the shared core (TD-21).** Learners must be able to click a number and switch directly from any concept to any other within the topic.
+
+**What is numbered**
+1. Each main screen of the topic (27.3) is one concept, numbered from 1 in lesson order. The recap is included, so every part of the topic can be reached. The title, path-choice and end screens are not numbered.
+2. The first scene of each concept carries its short title, for example `concept:'Electric circuit'`. Following scenes without a `concept` title, including `_i` and `_a` extras, belong to the same concept. The numbers therefore mean the same thing on all three paths.
+3. The number *n* is counted from the scene list. Never type it by hand.
+4. The chapters list stays, and shows the same numbers and titles from the same data.
+
+**What the learner sees**
+
+| Item | Rule |
+|---|---|
+| Visibility | Always on screen during the lesson, including hands-on moments, activities and the end screen. Hidden on the title and path-choice screens |
+| Label | The number on the button; the concept title on hover and keyboard focus, and in the chapters list for touch users |
+| Current | Forest `#084734` fill, white number, gold `#ffbd00` ring |
+| Completed | Leaf `#e9f3e4` fill, forest number, small tick |
+| Not completed | White fill, forest number, line `#e4e6de` border |
+| Size | 56 px on the stage. On touch screens the tap area is at least 44 CSS px after scaling; if the row does not fit, it scrolls sideways and keeps the current number in view |
+
+A concept is **completed** when it has played to its end and all its hands-on moments and activities on the chosen path are finished. Jumping past a concept does not complete it.
+
+**What happens on a click**
+1. The lesson goes to the start of that concept and plays. No concept is locked and there is no confirmation message.
+2. The current narration, sound effect, animation, open hands-on moment or activity panel is closed first. Two voices must never overlap.
+3. Finished work, answers and reflection text are kept. An unfinished moment is left unfinished and opens again when the learner returns to it.
+4. Progress is saved with `E.save()`. The index never calls the LMS.
+5. As the video plays on, the current number moves by itself. It also follows the seek bar, the chapters list, **Rewatch** and **Resume**.
+
+**Limits**
+- The index does not change completion: only **Finish topic** writes `completed` (Section 9.4).
+- Free switching needs `E.LOCK=false` (27.11). A release with `E.LOCK=true` must first decide, under Section 21, how the index behaves.
+- Completed marks are saved in the `seen` key (Section 9.2). An older attempt without `seen` still resumes; its marks start empty.
+
+**Accessibility:** the index is a `<nav aria-label="Concepts">` of real buttons, labelled for example "Concept 3 of 10: Electric circuit, completed", with `aria-current="step"` on the current one. State is never shown by colour alone. When a number has focus, Space and Enter open that concept and must not also trigger the player's play/pause shortcut.
+
+**Where it is built:** once, in the shared core of the reference lesson (`engine.js`, `video.css` and, where needed, `boot.js`), then synced to every topic. A topic supplies only its `concept` titles. Packages already uploaded get the index only after they are rebuilt and uploaded again.
+
+### 27.14 NCERT chapter and topic naming **[MANDATORY]**
+- Every class, subject, chapter and topic name displayed in the SCORM package, its title screen, concept index, navigation, metadata and package naming must align strictly with the relevant NCERT textbook and the edition specified for the project.
+- Preserve the official NCERT chapter number, chapter title, topic/subtopic heading and their sequence exactly. Do not paraphrase, shorten, modernise, embellish, reorder or invent chapter or topic names.
+- Use the NCERT textbook as the source of truth. Record the textbook title, class, subject, edition/reprint year, chapter, exact heading and page range in the Reference Pack.
+- If a lesson needs smaller internal concepts that are not named as headings in NCERT, retain the exact NCERT chapter/topic title as the parent label. Internal screen/concept labels may be concise and learner-friendly, but must not be presented as official NCERT topic names or alter the prescribed sequence.
+- If the supplied script, source material or reference lesson conflicts with NCERT naming or sequence, do not silently reconcile it. Flag the discrepancy for the content owner and wait for confirmation before authoring.
+
+### 27.15 Maximum package duration: 10 minutes **[MANDATORY]**
+- **Each independent SCORM package must have an estimated total learner completion time of no more than 10 minutes.** This limit applies separately to CORE, ACCELERATE and INTENSIVE. No package may exceed 10 minutes.
+- Estimate the complete learner experience, not just the narration/audio runtime. Include narration, on-screen reading, demonstrations, learner response time for hands-on moments and activities, feedback, transitions and the recap when included.
+- Record the estimated total duration for each package in its title-screen metadata and Reference Pack. Validate the estimate by timing a representative end-to-end learner run for each package, including completion of its interactions.
+- Design each pathway to fit the limit through concise explanations, purposeful visuals and focused activities. Do not simply accelerate the narration, remove essential NCERT learning outcomes, omit necessary instructions or reduce feedback quality to meet the limit.
+- The three packages may use different pacing and activity counts, but each must independently remain within the 10-minute cap while covering the same essential prescribed topic outcomes.
+- If the complete essential topic cannot be taught responsibly within 10 minutes, stop and raise the scope decision with the content owner. Do not silently exceed the limit or split/relabel the NCERT topic without approval.
+
+---
+
+## 28. Short scripts and the three-package build **[ADDED v1.5]**
+
+Everything in this section was added in version 1.5. It applies to every new CORE, ACCELERATE and INTENSIVE package for every class, subject, chapter and topic. It explains how to turn a short script into a package, so that scripts can stay short and readable and every technical rule lives here, in this one master document. Apart from the practice question-bank rules, nothing in Sections 1 to 27 is removed or weakened; where this section changes a rule for the three-package model, the original rule is kept and marked **[AMENDED v1.5]** with a pointer here.
+
+### 28.1 What a short script contains **[MANDATORY]**
+Each package has its own short, editable script (one file per package). A topic that is longer than the 10-minute cap (27.15) is split into parts, as the Master Prompt allows, and each part has three scripts: CORE, ACCELERATE and INTENSIVE.
+
+| Script field | What the developer builds from it |
+|---|---|
+| Header (grade, subject, chapter, topic, part, package ID, NCERT reference, estimated time, opening hook) | The title screen (`SCR00`) and the package metadata. The opening hook is the title screen's one-sentence hook. The estimated time goes on the title-screen chip and into the Reference Pack (27.15) |
+| Note for the development team (optional, in the header) | A package-specific build instruction. It overrides a default in this section only for that package |
+| SCREEN nn – title | One main screen. The title is the chapter name in the chapters list and the concept title in the concept index (28.6) |
+| Learning objective | Not shown to the learner. Used for review and the Reference Pack |
+| Narration | Each paragraph is one narration clip and one caption entry, in order. Record exactly these words, with numbers and symbols spoken as words (27.5) |
+| "(The learner's turn opens here…)" | The hands-on moment opens at this point; narration stops and continues only after the correct response (27.6) |
+| On-screen content | All on-screen text, verbatim. A label before the colon (Heading, Instruction, Rules card, Task 1, Options and so on) names the element; the text after it is what the learner reads |
+| Visual placement and Visual description | The asset brief for that screen's picture or animation. `[INSERT IMAGE nn]` belongs to SCREEN nn |
+| Interaction (type, learner action, expected response) | The hands-on moment or activity, its controls and its correct answer |
+| Feedback | The exact text for each response, verbatim. A label without quoted text describes what the screen does (for example "returns to its place") |
+| Hint | The exact hint text. When it appears is set by 28.5 |
+| Completion | The rule that completes the screen |
+| FINAL SCREEN – Part Complete (or Topic Complete) | Two screens: the recap screen (narration and recap cards), then the end screen (key takeaways, next part or topic, **Finish topic**) (27.8) |
+
+Scripts do not contain frame codes, coordinates, animation timings, hint timers or keyboard rules. Those come from this section and Section 27. If a script and this document disagree, follow the script for content and wording, follow this document for technical behaviour, and flag the conflict to the content owner.
+
+### 28.2 Deriving IDs from a short script **[MANDATORY]**
+Package, screen, narration, activity and asset IDs follow the Master Prompt (Section 13) on top of Section 16.2. From a short script they are derived like this:
+
+| Item | Rule |
+|---|---|
+| Package | As in the script header, for example `MM_C<grade>_<subject>_Ch<nn>_T<nn>_P<nn>_<CORE|ACC|INT>` |
+| Title screen | `<PACKAGE>-SCR00` |
+| Main screens | SCREEN 01, 02 … are `<PACKAGE>-SCR01`, `-SCR02` … |
+| Final screen | Recap is `-SCRnn` and the end screen is `-SCRnn+1` |
+| Narration | Each narration paragraph of a screen is `<PACKAGE>-VO-SCRnn-A`, `-B`, `-C` … in order |
+| Activities | Each screen with an interaction is `<PACKAGE>-ACT-SCRnn` |
+| Assets | `<PACKAGE>-AST-001` … in screen order. Assets shared by every package of a topic are topic masters `MM_C<grade>_<subject>_Ch<nn>_T<nn>-MST-nn`; assets shared by the three packages of one part are part masters `…_T<nn>_P<nn>-MST-nn` |
+| Zip and manifest | Section 16.2 naming with the part and package added, for example `C<grade>_<Subject>_Ch<n>_T<n>_<Topic_Title>_P<nn>_<CORE|ACC|INT>_SCORM12.zip`, manifest identifier `MM_C<grade>_<Subj>_Ch<n>_T<n>_<Topic_Title>_P<nn>_<CORE|ACC|INT>_Video` **[PROPOSED until confirmed by the platform team]** |
+
+Never reuse an ID for a different item. Check uniqueness across all packages of a topic before build.
+
+### 28.3 Screen frames **[RECOMMENDED]**
+Build every screen on one of these frames. They use the regions in 27.2 and the colours in 27.1.
+
+| Frame | Use | Layout |
+|---|---|---|
+| F1 Lesson | Teaching screens | Art area 1200 × 800 at (160, 100); cards on the right (x ≥ 1160) and above the captions; captions bottom centre; concept index strip at the top |
+| F2 Hands-on | Teaching screens with a learner's turn | F1 plus the yellow "✋ YOUR TURN" bar with the instruction, hint and feedback inside it; captions hidden while the bar is open |
+| F3 Activity | Activities | Centred panel over the dimmed art area: kind label, title, instruction block, work area, **Rewatch**, **Check**, **Continue**; concept index stays visible |
+| F4 Spoken text | An "Opening line" in the script | Picture hidden; the line shown large and centred (27.2); captions hidden (27.12) |
+| F5 Title | Title screen | Forest-green top band, ivory body, hero picture, **Start the lesson**, **↻ Resume**, meta chips (27.8) |
+| F6 End | End screen | Forest-green "Topic complete" band, key takeaways card, next part or topic card, buttons (27.8) |
+
+Animation words in a visual description ("appears", "builds", "glows") mean a short, clear animation. Use a 0.3 s fade or slide for cards and a 0.4 s fade between screens, keep animated parts a pure function of time (27.9, rule 3), and show end states at once when reduced motion is set (27.12).
+
+### 28.4 Logo and mascot **[MANDATORY]**
+**Logo.** Use only the approved MyMercurie logo file. A logo is visible on every screen, including hands-on moments and activities, and never overlaps the concept index.
+
+| Background | Variant |
+|---|---|
+| Forest-green band (title and end screens) | Full logo, white wordmark with M mark, in the band |
+| Ivory or light screens | M mark alone, forest green with red star, top-right |
+| Dark screens | M mark alone, yellow with red star, top-right |
+| Golden-yellow band | Full logo, forest-green wordmark |
+
+**Mascot.** Use only the approved mascot file, cropped to the **face and head with the hat**: no body, neck, hands or props. The mascot has no name; scripts call it "Mascot". Show it as a round badge (about 220 px, forest-green ring, ivory fill) in the bottom-right corner, moving to bottom-left if a card would cover it. Expressions: smiling at rest, talking during narration, delighted on success. It is visible on the title screen, during narration and on the end screen, and hidden during hands-on moments and activities (27.6, 27.7, 27.10). Lip-sync to the narration voice is **[TBC]** until the project owner confirms it.
+
+### 28.5 Interaction timing and support by package **[MANDATORY]**
+These defaults apply to every hands-on moment and activity in the three-package model. They extend the tap-moment rule in 27.6.
+
+| Item | CORE | ACCELERATE | INTENSIVE |
+|---|---|---|---|
+| When the hint appears | After the second wrong try, or after 7 s without a correct action | After the second wrong try, or after 12 s | From the start |
+| Prompt when the learner stops mid-task | The script's "stopped" or "no answer yet" feedback, after 7 s | The same, after 12 s | The same, after 7 s |
+| Response-time allowance used in time estimates | Standard | About 15 % shorter | About 25 % longer |
+
+Other rules:
+- A wrong answer never ends a turn. The hint shows and the learner tries again (27.6).
+- Every drag activity (sort, order, match, pair) must also work by keyboard: Tab to a card, Space to pick it up, arrow keys or Tab to a target, Space to drop. Scripts do not repeat this.
+- Feedback and hint text are used exactly as written in the script. Do not add generic "Wrong" or "Try again" messages (27.6).
+
+### 28.6 Concept index in a short-script package **[MANDATORY]**
+The concept index (27.13) numbers SCREEN 01 to the last main screen, then the recap, in script order. The title and end screens are not numbered. Each number's title is the screen title in the script. In the three-package model each package has its own index; the numbers do not have to match across CORE, ACCELERATE and INTENSIVE, because each package is launched on its own.
+
+### 28.7 Timing and re-timing **[MANDATORY]**
+- Estimate each package's time as: narration time (from clip lengths, or 2.15 words per second with the gaps in 27.5) + reading time for on-screen text + response-time allowances for each hands-on moment and activity (28.5) + feedback and transitions.
+- Show the estimate in the script header and on the title-screen chip. Re-time the package whenever narration, an interaction or the screen list changes, and after the voice is recorded. Every package must stay at or under 10 minutes (27.15). If a change would take it over, raise it with the content owner; do not speed up the voice or cut instructions to fit.
+
+### 28.8 Narration written with digits **[MANDATORY]**
+Scripts write numbers and symbols as digits so reviewers can check the maths (for example 35², √81, 2 × 3). The recorded narration and the captions say them in words (27.5): "thirty-five squared", "the square root of eighty-one", "two times three". Keep captions equal to the recorded narration.
 
 ---
 *End of document. Change this file only through a reviewed pull request that follows Section 20.*

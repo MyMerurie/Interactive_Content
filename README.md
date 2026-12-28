@@ -4,4 +4,4 @@ SCORM 1.2 interactive video lessons for MyMercurie.
 
 Start with [SCORM_DEVELOPMENT_GUIDELINES.md](SCORM_DEVELOPMENT_GUIDELINES.md): how lessons are built, packaged, tested and reviewed.
 
-The guidelines describe lesson source (`electricity/`) and shared build tooling (`tools/`) that are not in this repository yet.
+The shared build tooling is in [tools/](tools/). The reference lesson it builds from (`electricity/`) is not in this repository yet, so scaffolding and core checks cannot run until it is added.
