@@ -1,0 +1,16 @@
+# Built SCORM packages (rebuild with tools/build_zip.py)
+*.zip
+
+# Build caches
+__pycache__/
+*.pyc
+.cache.json
+
+# Secrets and local settings
+.env
+.env.*
+.claude/settings.local.json
+
+# OS files
+.DS_Store
+Thumbs.db
