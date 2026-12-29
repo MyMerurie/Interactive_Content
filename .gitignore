@@ -1,6 +1,6 @@
 # Built SCORM packages (rebuild with tools/build_zip.py)
 *.zip
-# Finished packages are shared here: Class_<n>/<Subject>/Chapter_<n>_<Title>/Topic_<n>_<Title>/<Learning tier>/
+# Finished packages are shared here: Class_<n>/<Subject>/Chapter_<n>_<Title>/P<nn>/<Accelerate|Core|Intensive>/
 !/Class_*/**/*.zip
 
 # Working folders: lesson sources and the reference lesson stay on this computer
