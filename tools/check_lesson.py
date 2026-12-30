@@ -230,7 +230,7 @@ def check_pictures(topic_dir, cfg, f):
         p = os.path.join(lesson, 'assets', name)
         text += scorm_validate.no_comments(lm.read_text(p)) if os.path.exists(p) else ''
     have = {n for n in os.listdir(img) if not n.startswith('.')} if os.path.isdir(img) else set()
-    named = set(re.findall(r'[\w.-]+\.(?:webp|png|jpe?g|svg)\b', text, re.I))
+    named = set(re.findall(r'[\w.-]+\.(?:webp|png|jpe?g|svg)\b', re.sub(r'\bE\.svg\b', '', text), re.I))
     for n in sorted(named - have):
         f.error('27.9', 'picture %s is used but is not in assets/img (names are case-sensitive)' % n)
     inv = os.path.join(topic_dir, 'ASSET_INVENTORY.md')
@@ -243,13 +243,79 @@ def check_pictures(topic_dir, cfg, f):
     for n in sorted(have - core_pictures(cfg)):
         if n not in listed:
             f.error('27.9', 'picture %s is not listed in ASSET_INVENTORY.md' % n)
-        if n not in named:
+        if n not in named and "'%s'" % n.rsplit('.', 1)[0] not in text:      # or named without its ending, by a drawing helper
             f.warn('27.9', 'picture %s ships but is not used' % n)
+
+
+PRAISE = {
+    'CORE': 'Well done! You explored every idea in this lesson and put it to work. Keep that curiosity going!',
+    'ACC': 'Brilliant thinking! You took on every challenge in this lesson and reasoned your way through. What will you work out next?',
+    'INT': 'You did it! You worked through this lesson step by step and finished every part. Be proud of your effort!',
+}
+
+
+def check_v2(topic_dir, cfg, lesson, f):
+    """The developer guide of 29 December 2026 (topic.json guidelines_version 2.0). Section numbers are that guide's."""
+    want = lm.derive_ids_v2(cfg['class'], cfg['subject_short'], cfg['chapter'], cfg['topic'], cfg.get('part_title') or cfg['title'], cfg['part'], cfg['path'])
+    for k, v in want.items():
+        if cfg[k] != v:
+            f.error('2', 'topic.json %s is %r; the naming rule gives %r' % (k, cfg[k], v))
+    T, tier = lesson['topic'], lm.PATHS[cfg['path']]['tier']
+    if T.get('code') != cfg['code']:
+        f.error('2', 'TOPIC.code (%r) differs from topic.json code (%r)' % (T.get('code'), cfg['code']))
+    index = lm.read_text(os.path.join(topic_dir, cfg['lesson_dir'], 'index.html'))
+    if "code:'%s'" % cfg['code'] not in index:
+        f.error('2', 'index.html does not set this package\'s TOPIC.code')
+    if lesson.get('fixedPath') != tier:
+        f.error('1', "the lesson does not fix its pathway: SCORM.launchTier=function(){return '%s'}" % tier)
+    if lm.plain(T.get('title')) != (cfg.get('part_title') or cfg['title']):
+        f.error('2', 'TOPIC.title differs from topic.json')
+    shown = lm.plain(T.get('kicker')) + ' ' + lm.plain(T.get('sub'))
+    for name in (cfg['title'], cfg['ncert'].get('chapter_title')):
+        if lm.plain(name) not in shown:
+            f.error('2', 'the title screen must show the NCERT heading %r' % name)
+    for k in lm.NCERT_FIELDS:
+        if not str(cfg['ncert'].get(k) or '').strip():
+            f.error('9', 'topic.json ncert.%s is missing' % k)
+    if T.get('praise') != PRAISE[cfg['path']] or not T.get('praiseClip'):
+        f.error('6', 'TOPIC.praise must be the %s message, word for word, with a praiseClip' % cfg['path'])
+    if not T.get('takeaways') or not lm.plain(T.get('nextTopic')):
+        f.error('3', 'the end screens need key takeaways and the next part')
+    S = lesson['scenes']
+    ids, names = [s.get('id') or '' for s in S], [s.get('concept') for s in S if s.get('concept')]
+    for i in ids:
+        if not SCENE_ID.match(i) or ids.count(i) > 1:
+            f.error('2', 'scene id %r must be unique, lowercase words joined by _' % i)
+    if not S or not S[0].get('concept') or len(set(names)) != len(names):
+        f.error('6', 'every numbered screen needs its own concept title, starting with the first scene')
+    check_narration(lesson, f)
+    for s in S:
+        if s.get('tiers') or isinstance(s.get('activity'), dict):
+            f.error('1', 'scene %s switches by pathway; write it for this package only' % s['id'])
+        if lm.activity_of(s, tier) == 'checkpoint':
+            f.error('1', 'scene %s opens the old Practice Round' % s['id'])
+        for n, h in enumerate(s.get('hands') or [], 1):
+            if not h.get('next') and len(lm.plain(h.get('prompt')).split()) < 4:
+                f.error('4', 'hands-on %d of scene %s does not tell the learner what to do' % (n, s['id']))
+    check_pictures(topic_dir, cfg, f)
+    engine, boot = (lm.read_text(os.path.join(topic_dir, cfg['lesson_dir'], 'assets', n)) for n in ('engine.js', 'boot.js'))
+    if not re.search(r'^E\.LOCK\s*=\s*false;', engine, re.M):
+        f.error('7', 'E.LOCK must be false in the shared player: learners move freely between numbers')
+    # The project owner may ask for a locked lesson: topic.json progress_lock, and the lesson itself turns the lock on.
+    locks = bool(re.search(r'^E\.LOCK\s*=\s*true;', lm.read_text(os.path.join(topic_dir, cfg['lesson_dir'], 'assets', cfg['topic_file'])), re.M))
+    if locks != bool(cfg.get('progress_lock')):
+        f.error('7', 'topic.json progress_lock and E.LOCK in the lesson disagree')
+    if 'E.percent=' not in engine or 'S.played' not in engine:
+        f.error('6', 'the shared player has no exact percentage; use the Reference_v2 core')
+    if 'E.percent()!==100' not in boot:
+        f.error('6', 'Finish topic is not limited to 100%; use the Reference_v2 core')
 
 
 def check(topic_dir, cfg, lesson, f):
     if cfg['_legacy']:
         return
+    if cfg['_v2']:
+        return check_v2(topic_dir, cfg, lesson, f)
     check_package(cfg, lesson, f)
     check_screens(cfg, lesson, f)
     check_narration(lesson, f)

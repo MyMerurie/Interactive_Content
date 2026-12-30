@@ -4,6 +4,14 @@
   "approved_by_project_owner": false,
   "_approved_note": "Set to true once the project owner has listened to a sample and confirmed the canonical voice. Until then make_voice.py asks for an explicit --provider.",
   "profiles": {
+    "edge_calm": {
+      "_note": "The stand-in voice at the speed used by the Class 8 Science Chapter 4 packages on main and by the reference package (measured from their clips). The developer guide lists +12% but leaves the final voice open (Section 10).",
+      "role": "stand-in",
+      "voice": "en-IN-NeerjaExpressiveNeural",
+      "engine": "neural",
+      "lang": "en-IN",
+      "rate": -4
+    },
     "polly": {
       "role": "canonical",
       "voice": "Kajal",

@@ -19,6 +19,7 @@ Only lines whose text or voice changed are recorded again. If a run is interrupt
 import argparse
 import hashlib
 import json
+import math
 import os
 import subprocess
 import re
@@ -70,7 +71,7 @@ def record(p, text, mp3):
         cmd = ['aws', 'polly', 'synthesize-speech', '--region', p['region'], '--engine', p['engine'], '--voice-id', p['voice'],
                '--language-code', p['lang'], '--output-format', 'mp3', '--text-type', 'ssml', '--text', ssml, tmp]
     else:
-        cmd = [sys.executable, '-m', 'edge_tts', '--voice', p['voice'], '--rate=+%d%%' % p['rate'], '--text', text, '--write-media', tmp,
+        cmd = [sys.executable, '-m', 'edge_tts', '--voice', p['voice'], '--rate=%+d%%' % p['rate'], '--text', text, '--write-media', tmp,
                '--write-subtitles', mp3 + '.srt']
     try:
         r = subprocess.run(cmd, capture_output=True, encoding='utf-8', errors='replace')
@@ -82,6 +83,32 @@ def record(p, text, mp3):
         return (r.stderr or 'no audio was returned').strip()
     os.replace(tmp, mp3)
     return None
+
+
+TAIL = .4         # seconds kept after the last word, so that no sound is cut
+
+
+def record_words(p, text, mp3):
+    """Free voice only. Records one clip and returns (problem, [[word, start], ...]) so that pictures can follow single words."""
+    import edge_tts
+    audio, times, end = b'', [], 0
+    try:
+        for x in edge_tts.Communicate(text, p['voice'], rate='%+d%%' % p['rate'], boundary='WordBoundary').stream_sync():
+            if x['type'] == 'audio':
+                audio += x['data']
+            elif x['type'] == 'WordBoundary':
+                times.append([x['text'], round(x['offset'] / 1e7, 2)])
+                end = (x['offset'] + x['duration']) / 1e7
+    except Exception as e:                          # any network or service problem: report it, keep the finished clips
+        return str(e), None
+    if not audio:
+        return 'no audio was returned', None
+    if end and audio[:3] == b'\xff\xf3\x64':         # 48 kbit/s, 24 kHz: 144 bytes per 24 ms. Drop the long silence after the last word.
+        audio = audio[:math.ceil((end + TAIL) / .024) * 144]
+    with open(mp3 + '.part', 'wb') as f:
+        f.write(audio)
+    os.replace(mp3 + '.part', mp3)
+    return None, times
 
 
 def measured_starts(mp3):
@@ -102,7 +129,7 @@ def main():
     lm.utf8_output()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--topic', required=True, help='package folder that contains topic.json')
-    ap.add_argument('--provider', choices=['polly', 'edge'], help='needed until the canonical voice is approved')
+    ap.add_argument('--provider', choices=['polly', 'edge', 'edge_calm'], help='needed until the canonical voice is approved')
     ap.add_argument('--force', action='store_true', help='record every line again')
     ap.add_argument('--no-build', action='store_true', help='do not build the zip afterwards')
     a = ap.parse_args()
@@ -144,11 +171,19 @@ def main():
             print('kept   %s' % key)
     problems = []
     with ThreadPoolExecutor(4) as pool:             # four at a time: quick, and gentle on the voice service
-        for (key, _, mp3, h), problem in zip(todo, pool.map(lambda x: record(p, x[1], x[2]), todo)):
+        by_word = cfg['_v2'] and p['provider'] != 'polly'
+        spoken = {}
+
+        def job(x):
+            if not by_word:
+                return record(p, x[1], x[2])
+            problem, spoken[x[0]] = record_words(p, x[1], x[2])
+            return problem
+        for (key, _, mp3, h), problem in zip(todo, pool.map(job, todo)):
             if problem:
                 problems.append((key, problem))
                 continue
-            cache[key], starts[key] = h, measured_starts(mp3)
+            cache[key], starts[key] = h, spoken[key] if by_word else measured_starts(mp3)
             write_json(cache_path, cache)
             write_json(starts_path, starts, indent=1)
             print('voiced %s' % key)
@@ -156,7 +191,10 @@ def main():
         sys.exit('%s failed on %s (finished clips are kept; run the same command again):\n%s' % (p['provider'], ', '.join(k for k, _ in problems), problems[0][1]))
     for key, text in lines.items():
         dur = round(MP3(os.path.join(audio, key + '.mp3')).info.length, 3)
-        clips[key] = {'file': key + '.mp3', 'dur': dur, 'cue': cues(text, dur, starts.get(key))}
+        if cfg['_v2']:
+            clips[key] = {'file': key + '.mp3', 'dur': dur, 'w': starts.get(key) or []}
+        else:
+            clips[key] = {'file': key + '.mp3', 'dur': dur, 'cue': cues(text, dur, starts.get(key))}
 
     for n in os.listdir(audio):                     # clips of lines that no longer exist
         if n.endswith('.mp3') and n[:-4] not in lines:

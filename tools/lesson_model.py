@@ -69,6 +69,7 @@ def load_cfg(topic_dir):
     """Reads topic.json, checks the fields every package needs, and adds cfg['_legacy']."""
     cfg = read_json(os.path.join(topic_dir, 'topic.json'))
     cfg['_legacy'] = is_legacy(topic_dir)
+    cfg['_v2'] = str(cfg.get('guidelines_version', '')).startswith('2')     # the developer guide of 29 December 2026
     need = REQUIRED + (() if cfg['_legacy'] else REQUIRED_NEW)
     missing = [k for k in need if cfg.get(k) in (None, '')]
     if missing:
@@ -94,6 +95,18 @@ def derive_ids(cls, subject, short, chapter, topic, title, part, path):
     }
 
 
+def derive_ids_v2(cls, short, chapter, topic, title, part, path):
+    """Every identifier of a package under the new developer guide, Section 2. The subject is part of the code, as in the
+    reference package, because Mathematics and Science would otherwise share saved progress."""
+    base = 'C%d_%s_Ch%02d_T%02d_P%02d' % (cls, short, chapter, topic, part)
+    return {
+        'code': 'c%d_%s_ch%d_t%d_p%d_%s' % (cls, short.lower(), chapter, topic, part, path.lower()),
+        'package_id': 'MM_%s_%s' % (base, path),
+        'manifest_id': 'MM_%s_%s' % (base, path),
+        'zip_name': '%s_%s_%s_SCORM12.zip' % (base, words(title), path),
+    }
+
+
 def read_lesson(topic_dir):
     """The lesson file as data: {topic, scenes, activities, fixedPath}. Runs extract_lines.js, which needs Node."""
     try:
@@ -108,7 +121,12 @@ def read_lesson(topic_dir):
 
 def narration_lines(lesson):
     """{'<sceneId>_<n>': text}, the keys the engine looks clips up by (Section 16.2)."""
-    return {'%s_%d' % (s['id'], i): t for s in lesson['scenes'] for i, t in enumerate(s.get('lines') or [], 1)}
+    lines = {'%s_%d' % (s['id'], i): t for s in lesson['scenes'] for i, t in enumerate(s.get('lines') or [], 1)}
+    T = lesson.get('topic') or {}
+    if T.get('praiseClip'):                         # the congratulations message is spoken on the end screen, outside the timeline
+        lines[T['praiseClip']] = T['praise']
+    lines.update(T.get('clips') or {})             # short texts read aloud inside a hands-on moment
+    return lines
 
 
 def read_clips(topic_dir, cfg):

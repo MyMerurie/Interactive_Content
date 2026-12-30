@@ -6,6 +6,8 @@
 # Working folders: lesson sources and the reference lesson stay on this computer
 /Reference/
 /square_numbers/
+/Reference_v2/
+/voltaic_cell/
 
 # Build caches
 __pycache__/
