@@ -180,6 +180,8 @@ Packages with `guidelines_version` 2.0 follow the current [CLAUDE.md](../CLAUDE.
 | `mock_lms.html` | Recognises the exact-percentage player and tests it: clicking or skipping adds nothing, no **Finish topic** below 100%, the right message at 100%, damaged saved data |
 | `learn.py` | `start` prints the open lessons, `check` fails when knowledge was removed or a package was not recorded, `archive` keeps the old text of an approved replacement |
 | `render/` | Draws 3D objects as code in the browser; `render/pack.py` saves them as WebP |
+| `render/geoboard_pack.py` | Packs the geoboard pictures and the repeating cardboard used for paper cutouts |
+| `look_test.html` | Steps through every screen and reports labels that cover each other or leave the stage, and pictures that differ after seeking back. `&labels=<css selector>` for lessons with other label classes |
 
 ### Support files
 

@@ -250,6 +250,8 @@ async function test() {
   const plays = w => until(() => w.E.S.t > 0, 5000, 'playback did not start').catch(() => false);
   lms.mode = 'refuse'; w = await open(false, true); await begin(w);
   say(await plays(w), 'the lesson keeps playing when the LMS refuses to save');
+  /* progress left in this browser by hand testing would open the lesson as finished, with no Start button */
+  const own = w.TOPIC.code; Object.keys(localStorage).filter(k => k.endsWith(own) && localStorage[k].includes('"tier"')).forEach(k => localStorage.removeItem(k));
   lms.mode = 'absent'; w = await open(false, true); await begin(w); const ran = await plays(w); w.E.pause(); w.E.save();
   const key = Object.keys(w.localStorage).find(k => w.localStorage[k].includes('"tier"') && k.endsWith(w.TOPIC.code));
   say(!w.SCORM.live() && ran && !!key, 'the lesson runs and saves with no LMS (standalone)');

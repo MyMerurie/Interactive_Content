@@ -54,9 +54,68 @@ How to write here: add, never delete. To change a lesson, add a line below it. T
 - Do: keep the test tab visible. If the message appears, open that moment in the lesson and look before changing anything.
 - Status: open
 
+### L11 · pictures · labels that cover each other for less than a second
+- Found: 30 December 2026, Class 8 Maths 4.5 Part 1. Length labels on moving cards overlapped between the moments looked at by eye.
+- Do: run `tools/look_test.html`. Hide the labels of a card while it moves.
+- Status: covered by `tools/look_test.html` and step 4 of the skill
+
+### L12 · pictures · an object hidden exactly under its twin
+- Found: 30 December 2026 by the second agent, 4.5 Part 1, screen 6. Two equal triangles lay on the same place, so the learner was asked to turn one that could not be seen. No tool noticed, and neither did the builder.
+- Do: in every screenshot, count the objects and compare the number with the script. Keep equal objects apart until the moment they join.
+- Status: open
+
+### L13 · activities · "Drag one …" when only one of two can move
+- Found: 30 December 2026 by the second agent, 4.5 Part 1, screen 4.
+- Do: when the script says "one" of several equal objects, let the learner move any of them, or show clearly which one moves. Try the object that is not expected.
+- Status: open
+
+### L14 · script · the gold bar needs words when the script has only numbered steps
+- Found: 30 December 2026 by the second agent, 4.5 Part 1. The builder had joined two steps into a new sentence.
+- Do: show step 1 in the bar, then change it to step 2 when step 1 is done. See `ask()` in `quadrilaterals_t5/p01/intensive/lesson/assets/topic5.js`.
+- Status: open
+
+### L15 · pictures · three facts about the renderer
+- Found: 30 December 2026. Rays stop after 40 units, so a camera further away gives an empty picture; use a nearer camera with a smaller `fov`. A picture taken from straight above has its shadows to the upper right; `tools/render/geoboard_pack.py` turns it over so that they fall to the lower right. Gold marks cannot be seen on a yellow object; use white with a dark edge.
+- Reuse: `tools/render/scenes/geoboard.glsl` with the presets GEO, GEOHERO and GEOTABLE draws a geoboard, a title picture and a table with four stands.
+- Status: open
+
+### L16 · checks · reference codes that no longer exist
+- Found: 30 December 2026. `new_topic.py` writes codes such as REF-S1 into `REFERENCE_PACK.md`. `check_topic.py` looks for them in a table of `CLAUDE.md` that guide 2.0 does not have, and reports 7 errors.
+- Do: write the names of the sources without the codes. Whether the template or the check should change is for the technical owner.
+- Status: open
+
+### L17 · checks · hand testing can make the LMS test fail
+- Found: 30 December 2026. `tools/mock_lms.html` stopped in its part without an LMS, because this browser still held the lesson at 100% from hand testing.
+- Status: covered by `tools/mock_lms.html`, which now clears that lesson's saved progress first
+
+### L18 · player · no progress lock in any package
+- Decided by the project owner on 31 December 2026: learners move freely between the numbers in every package. The lock was taken out of 13 finished packages: Maths 1.1 P02, P04 and P06 (all three each), and Science 4.3 P01 and P02 (CORE and INTENSIVE).
+- Do: never add `lock.js`, `E.LOCK=true` or `progress_lock`. Sources of those packages that are kept on another computer still have the lock; take it out there before building again. For packages older than guide 2.0, `tools/check_lesson.py` still asks for the lock.
+- Know: the older Maths player shows **Finish topic** to anyone who reaches the end, and only the lock had prevented skipping there. The player of guide 2.0 allows it at 100% only.
+- Status: open
+
+### L19 · checks · a hidden browser pane makes the LMS test time out
+- Found: 31 December 2026. With the pane hidden the page drew 2 pictures a second, and "the end of a scene did not play" appeared for good packages.
+- Do: show the Browser pane before running `tools/mock_lms.html`, and run a few packages at a time.
+- Status: open
+
 ## History
 
 `built`: problems the tools, you or the second agent found before hand-over. `reviewed`: problems a person found after it; this number should fall. Add a new row for each stage, and never edit an old one.
 
 | Date | Package | Stage | Found by tools or Claude | Found by people | Note |
 |---|---|---|---|---|---|
+| 2026-12-31 | MM_C8_Math_Ch04_T05_P01_INT | built | 20 | 0 | 11 of the 20 were found only by the second agent. Not yet listened to or approved by a person |
+| 2026-12-31 | MM_C8_Math_Ch01_T01_P02_ACC | reviewed | 0 | 1 | The project owner asked for the progress lock to be removed |
+| 2026-12-31 | MM_C8_Math_Ch01_T01_P02_CORE | reviewed | 0 | 1 | The project owner asked for the progress lock to be removed |
+| 2026-12-31 | MM_C8_Math_Ch01_T01_P02_INT | reviewed | 0 | 1 | The project owner asked for the progress lock to be removed |
+| 2026-12-31 | MM_C8_Math_Ch01_T01_P04_ACC | reviewed | 0 | 1 | The project owner asked for the progress lock to be removed |
+| 2026-12-31 | MM_C8_Math_Ch01_T01_P04_CORE | reviewed | 0 | 1 | The project owner asked for the progress lock to be removed |
+| 2026-12-31 | MM_C8_Math_Ch01_T01_P04_INT | reviewed | 0 | 1 | The project owner asked for the progress lock to be removed |
+| 2026-12-31 | MM_C8_Math_Ch1_T1_Square_Numbers_P06_ACC_Video | reviewed | 0 | 1 | The project owner asked for the progress lock to be removed |
+| 2026-12-31 | MM_C8_Math_Ch1_T1_Square_Numbers_P06_CORE_Video | reviewed | 0 | 1 | The project owner asked for the progress lock to be removed |
+| 2026-12-31 | MM_C8_Math_Ch1_T1_Square_Numbers_P06_INT_Video | reviewed | 0 | 1 | The project owner asked for the progress lock to be removed |
+| 2026-12-31 | MM_C8_Sci_Ch04_T03_P01_CORE | reviewed | 0 | 1 | The project owner asked for the progress lock to be removed |
+| 2026-12-31 | MM_C8_Sci_Ch04_T03_P02_CORE | reviewed | 0 | 1 | The project owner asked for the progress lock to be removed |
+| 2026-12-31 | MM_C8_Sci_Ch04_T03_P01_INT | reviewed | 0 | 1 | The project owner asked for the progress lock to be removed |
+| 2026-12-31 | MM_C8_Sci_Ch04_T03_P02_INT | reviewed | 0 | 1 | The project owner asked for the progress lock to be removed |

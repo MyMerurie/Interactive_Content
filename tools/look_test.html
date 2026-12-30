@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Look test</title>
+<style>body{font:15px/1.5 system-ui;margin:16px;background:#f6f6f1;color:#14231d}input{width:520px;padding:6px}button{padding:7px 14px}pre{background:#fff;border:1px solid #ccc;padding:12px;white-space:pre-wrap}iframe{position:fixed;left:0;top:0;width:1600px;height:900px;border:0;opacity:.01;pointer-events:none}</style></head>
+<body><h1>Look test</h1>
+<p>Steps through every screen and looks for two things the other tests cannot see: labels that cover each other or leave the stage, and pictures that differ when the learner seeks back. It does not replace looking at the screens.</p>
+<p><input id="path" aria-label="Lesson folder"> <input id="sel" aria-label="Label selector" style="width:240px"> <button id="run">Run</button></p>
+<pre id="report" aria-live="polite">Not run yet.</pre>
+<script>
+/* Usage: start the scorm-test server and open tools/look_test.html?lesson=<pkg>/lesson . Add &labels=<css selector> when the lesson uses another class for its labels. */
+var q = new URLSearchParams(location.search), $ = function (i) { return document.getElementById(i); }, STEP = 1.35;
+$('path').value = q.get('lesson') || ''; $('sel').value = q.get('labels') || '.pillx,.pill,.lab';
+function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+async function test() {
+  var out = [], f = document.createElement('iframe'), fails = 0;
+  function say(ok, text) { if (ok === false) fails++; out.push((ok === null ? 'NOTE  ' : ok ? 'PASS  ' : 'FAIL  ') + text); $('report').textContent = out.join('\n'); }
+  document.body.appendChild(f); f.src = '../' + $('path').value.replace(/\/$/, '') + '/index.html?look=' + Date.now();
+  await new Promise(function (r) { f.onload = r; }); await sleep(1200);
+  var w = f.contentWindow, d = w.document, E = w.E;
+  if (!E || !E.timeline) { say(false, 'the lesson did not open'); f.remove(); return out; }
+  var tier = (w.MMTopic && w.MMTopic.tier) || q.get('tier') || 'I'; w.MMTopic.begin(tier); E.pause();
+  w.performance.now = function () { return 5000; };  /* glows stand still, so that only the lesson time changes the picture */
+  function shown(e) { for (var n = e; n && n.style; n = n.parentElement) { var c = w.getComputedStyle(n); if (c.display === 'none' || c.visibility === 'hidden' || +c.opacity < 0.6) return false; } return true; }
+  function snap() {
+    var L = [];
+    (function walk(e) {
+      var c = w.getComputedStyle(e); if (c.display === 'none' || c.visibility === 'hidden' || +c.opacity < 0.01) return;
+      var r = e.getBoundingClientRect();
+      L.push(e.tagName + [r.x, r.y, r.width, r.height].map(function (v) { return v.toFixed(1); }) + (+c.opacity).toFixed(2) + (e.getAttribute('d') || '') + (e.getAttribute('stroke') || '') + (e.getAttribute('opacity') || '') + (e.children.length ? '' : e.textContent));
+      for (var i = 0; i < e.children.length; i++) walk(e.children[i]);
+    })(d.querySelector('#world')); return L.join('|');
+  }
+  var over = {}, back = [], n = 0, labels = 0, T = E.timeline();
+  for (var s of T) {
+    var ts = [], first = [], t, i, j;
+    for (t = 1.2; t < s.dur - 1; t += STEP) ts.push(t);
+    for (t of ts) {
+      E.seek(s.from + t, true); E.render(); first.push(snap());
+      var e = [].filter.call(d.querySelectorAll($('sel').value), shown).map(function (x) { return [x.textContent.trim(), x.getBoundingClientRect(), x]; }); labels += e.length;
+      for (i = 0; i < e.length; i++) {
+        var a = e[i][1]; if (a.left < -2 || a.top < -2 || a.right > 1602 || a.bottom > 902) (over[s.sc.id + ': "' + e[i][0] + '" leaves the stage'] = over[s.sc.id + ': "' + e[i][0] + '" leaves the stage'] || []).push(t.toFixed(1));
+        for (j = i + 1; j < e.length; j++) {
+          var b = e[j][1]; if (e[i][2].contains(e[j][2]) || e[j][2].contains(e[i][2])) continue;
+          if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1) { var k = s.sc.id + ': "' + e[i][0] + '" covers "' + e[j][0] + '"'; (over[k] = over[k] || []).push(t.toFixed(1)); }
+        }
+      }
+    }
+    for (i = ts.length - 1; i >= 0; i--) { E.seek(s.from + ts[i], true); E.render(); n++; if (snap() !== first[i]) back.push(s.sc.id + ' at ' + ts[i].toFixed(1) + ' s'); }
+    await sleep(0);
+  }
+  f.remove();
+  if (!labels) say(null, 'no label matched "' + $('sel').value + '": give the class this lesson uses');
+  Object.keys(over).forEach(function (k) { say(false, k + ', ' + over[k].join(', ') + ' s into the screen'); });
+  if (labels && !Object.keys(over).length) say(true, 'no label covers another or leaves the stage (' + labels + ' labels seen)');
+  back.forEach(function (k) { say(false, 'the picture differs after seeking back: ' + k); });
+  if (!back.length) say(true, 'seeking back shows the same picture at ' + n + ' moments');
+  say(null, fails ? fails + ' problem(s)' : 'all passed'); return out;
+}
+$('run').onclick = async function () { $('run').disabled = true; window.RESULT = null; try { window.RESULT = await test(); } catch (x) { $('report').textContent += '\nFAIL  ' + x.message; window.RESULT = ['FAIL ' + x.message]; } $('run').disabled = false; };
+</script></body></html>

@@ -30,6 +30,8 @@ Answer PASS, FAIL or NOT CHECKED for each item, with the reason:
 5. **Concept index and introduction** (Sections 27.13, 27.16): the numbers show progress and cannot be clicked, and the package opens with the topic name and learning objectives in 20 seconds at most. The learner cannot skip ahead with the seek bar, arrow keys or chapters list, but can go back (Section 9.7). `tools/mock_lms.html` tests all of these.
 6. **File names and IDs** (Sections 16.2, 28.2).
 
+7. **Labels and seeking**: when the lesson folder is available, report the result of `tools/look_test.html`.
+
 Use NOT CHECKED for anything you could not test, such as item 2 when there are no earlier packages. Never report a pass you did not verify.
 
 End with the list of fixes. This check does not replace the tests in Section 17 or the team review.

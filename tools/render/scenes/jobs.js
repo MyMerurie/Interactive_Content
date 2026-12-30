@@ -4,3 +4,8 @@ window.BENCH=o=>Object.assign({scene:'bench',w:1920,h:1200,cp:[0,2.2,16],ct:[0,0
 window.DESK=o=>Object.assign({scene:'deskp',w:1920,h:1080,cp:[0,1.3,11],ct:[0,.12,0],fov:.245,key:[1.05,.8,0]},o);
 window.PORT=(v,o)=>Object.assign({scene:'port',w:760,h:860,cp:[0,-.25,7.5],ct:[0,-.42,0],fov:.187,key:[1.15,.75,0],def:v?'VOLTA|TURN (-.34)|BROW .030|BROWC vec3(.16,.14,.13)|IRIS vec3(.10,.05,.02)|HAIR vec3(.42,.41,.40)|COAT vec3(.018,.028,.070)|VEST vec3(.62,.55,.40)|WALL vec3(.16,.085,.045)':'TURN .34|BROW .024|BROWC vec3(.20,.17,.15)|IRIS vec3(.05,.09,.12)|HAIR vec3(.72,.70,.66)|COAT vec3(.17,.035,.030)|VEST vec3(.60,.46,.20)|WALL vec3(.035,.10,.075)'},o);
 window.SPR=(id,o)=>Object.assign({scene:'sprite',def:'ID '+id,key:[1.15,.8,0]},{1:{name:'cell',w:420,h:920,cp:[-1.2,1.2,8],ct:[0,.10,0],fov:.158},2:{name:'arc',w:760,h:600,cp:[0,.4,8],ct:[0,.22,0],fov:.120},3:{name:'paper',w:900,h:420,cp:[0,4.2,8],ct:[0,.0,0],fov:.077},4:{name:'lemon',w:620,h:460,cp:[0,1.6,8],ct:[.03,0,0],fov:.105}}[id],o);
+
+/* Class 8 Maths 4.5 geoboard (geoboard.glsl). GEO: the board from above, for a cut-out. GEOHERO: on a table with its bands. GEOTABLE: the empty table with four stands. */
+window.GEO=o=>Object.assign({scene:'geoboard',name:'geoboard',w:1400,h:1400,cp:[0,35,.01],ct:[0,0,0],fov:.1475,key:[1.15,.8,0]},o);
+window.GEOHERO=o=>Object.assign({scene:'geoboard',def:'HERO 1',name:'geohero',w:1920,h:1080,cp:[-1.6,13.5,12.5],ct:[-3.15,-.2,.15],fov:.275,key:[1.1,.8,0]},o);
+window.GEOTABLE=o=>Object.assign({scene:'geoboard',def:'TABLE 1|SX -7.3|SZ .4|SP 2.80',name:'geotable',w:1920,h:1080,cp:[0,4.6,20],ct:[0,2.7,0],fov:.265,key:[1.05,.85,0]},o);

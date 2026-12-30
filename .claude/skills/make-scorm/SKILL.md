@@ -60,6 +60,8 @@ Repeat until all are clean. Explain each remaining WARNING in your report; do no
 3. `python tools/check_core.py --topic <pkg>`: the shared player is unchanged.
 4. Start the `scorm-test` server and open `http://localhost:8770/tools/mock_lms.html?lesson=<pkg>/lesson`. Press **Run all tests** and keep the tab visible. Every line must say PASS.
 5. For a whole topic: `python tools/check_topic.py --topic <name>`.
+6. Open `http://localhost:8770/tools/look_test.html?lesson=<pkg>/lesson` and press **Run**. It finds labels that cover each other and pictures that differ after seeking back.
+7. After any change to an activity, run 2, 4 and 6 again.
 
 Never weaken a check, add an exception or edit a shared file to get a pass. If a check is wrong, prove it and ask.
 
