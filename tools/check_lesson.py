@@ -124,7 +124,7 @@ def check_screens(cfg, lesson, f):
 
 
 # A year stays in digits, as in the approved packages ("in 1820"): the voice reads it as a year
-YEARS = re.compile(r'\b(?:1[0-9]|20)[0-9][0-9]s?\b')
+YEARS = re.compile(r'\b(?:in|since|until|by|around|year) (?:1[0-9]|20)[0-9][0-9]\b|\b(?:1[0-9]|20)[0-9][0-9]s\b', re.I)
 
 
 def check_narration(lesson, f):

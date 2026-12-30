@@ -14,7 +14,7 @@ Kajal is Amazon Polly's Indian English voice, and the voice for all new MyMercur
 python tools/make_voice.py --sample
 ```
 
-Listen to the files in `voice_sample`. Each hard word is said twice: first as Kajal says it by itself, then corrected. The command also prints the speed that matches our approved packages. The project owner agrees it once, and it goes into `tools/voice.json` as `polly.rate`.
+Listen to the files in `voice_sample`. Each hard word is said twice: first as Kajal says it by itself, then corrected. Speed and loudness are already set in `tools/voice.json`, one value for the whole course. Do not change them for one package.
 
 ## 3. Record a package
 

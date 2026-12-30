@@ -1,7 +1,7 @@
 """Voices every narration line of ONE package, measures the clips, then builds the zip.
 
 Usage:  python tools/make_voice.py --topic <package folder> [--provider polly|edge|edge_calm] [--force] [--no-build]
-        python tools/make_voice.py --sample        listen to Kajal and measure the pace before recording a package
+        python tools/make_voice.py --sample        listen to Kajal and compare the pace before recording a package
 
 One voice for all of MyMercurie (CLAUDE.md, Section 3): the provider, voice, language and speed come from tools/voice.json and
 cannot be changed here. Until the project owner has approved the canonical voice in that file, name the provider
@@ -65,23 +65,34 @@ def cues(text, dur, measured):
     return out
 
 
-def year(m):
-    """How a year is read out: 1820 -> eighteen twenty, 1905 -> nineteen oh five, 1700s -> seventeen hundreds."""
+def cardinal(n):
+    """1225 -> one thousand two hundred and twenty-five. For the numbers from 1000 to 9999, which a voice may mistake for a year."""
+    a, b = divmod(n, 1000)
+    h, r = divmod(b, 100)
+    one = 'x one two three four five six seven eight nine'.split()
+    out = one[a] + ' thousand' + (' ' + one[h] + ' hundred' if h else '')
+    return out + (' and ' + two_digits(r) if r else '')
+
+
+def two_digits(n):
     ones = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split()
     tens = 'x x twenty thirty forty fifty sixty seventy eighty ninety'.split()
+    return ones[n] if n < 20 else tens[n // 10] + ('' if n % 10 == 0 else '-' + ones[n % 10])
 
-    def two(n):
-        return ones[n] if n < 20 else tens[n // 10] + ('' if n % 10 == 0 else '-' + ones[n % 10])
+
+def year(m):
+    """How a year is read out: 1820 -> eighteen twenty, 1905 -> nineteen oh five, 1700s -> seventeen hundreds."""
     n, many = int(m[:4]), m.endswith('s')
     a, b = divmod(n, 100)
     if 2000 <= n < 2010:
-        out = 'two thousand' + ('' if b == 0 else ' ' + ones[b])
+        out = 'two thousand' + ('' if b == 0 else ' ' + two_digits(b))
     else:
-        out = two(a) + ' ' + ('hundred' if b == 0 else 'oh ' + ones[b] if b < 10 else two(b))
+        out = two_digits(a) + ' ' + ('hundred' if b == 0 else 'oh ' + two_digits(b) if b < 10 else two_digits(b))
     return out if not many else out[:-1] + 'ies' if out.endswith('y') else out + 's'
 
 
 YEAR = re.compile(r'(1[0-9]|20)[0-9][0-9]s?$')
+YEAR_AFTER = ('in', 'since', 'until', 'by', 'around', 'year')     # "in 1820" is a year; "35 squared is 1225" is not
 WORD = re.compile(r"^(\W*)(.*?)(\W*)$", re.S)
 
 
@@ -94,7 +105,8 @@ def to_ssml(p, text, fixed):
     The SSML is plain ASCII, so a position in it is also the byte position that Polly reports."""
     def esc(s):
         return escape(s, {'"': '&quot;'}).encode('ascii', 'xmlcharrefreplace').decode('ascii')
-    out, spans = '<speak><prosody rate="%d%%">' % (100 + p['rate']), []
+    last = ''
+    out, spans = '<speak><prosody rate="%d%%" volume="%+ddB">' % (100 + p['rate'], p.get('volume_db', 0)), []
     for bit in re.split(r'(\s+)', text.strip()):
         before, word, after = WORD.match(bit).groups()
         if not word:
@@ -104,13 +116,18 @@ def to_ssml(p, text, fixed):
         f = fixed.get(word.lower().replace('\u2019', "'")) or {}
         if f.get('xsampa'):
             tag = '<phoneme alphabet="x-sampa" ph="%s">%s</phoneme>' % (esc(f['xsampa']), esc(word))
-        elif f.get('alias') or YEAR.match(word):
-            tag = '<sub alias="%s">%s</sub>' % (esc(f.get('alias') or year(word)), esc(word))
+        elif f.get('alias'):
+            tag = '<sub alias="%s">%s</sub>' % (esc(f['alias']), esc(word))
+        elif YEAR.match(word) and (word.endswith('s') or last in YEAR_AFTER):
+            tag = '<sub alias="%s">%s</sub>' % (esc(year(word)), esc(word))
+        elif re.match('[1-9][0-9]{3}$', word):
+            tag = '<sub alias="%s">%s</sub>' % (esc(cardinal(int(word))), esc(word))
         else:
             tag = esc(word)
+        last = word.lower()
         spans.append([word, len(out), len(out) + len(tag)])
         out += tag + esc(after)
-    return out + '</prosody></speak>', spans
+    return out + '</prosody><break time="300ms"/></speak>', spans          # the pause keeps the last sound whole
 
 
 def word_times(spans, marks):
@@ -150,7 +167,7 @@ def record_polly(p, text, mp3, fixed):
     """Records one clip with Kajal and returns (problem, [[word, start], ...]). Polly gives the sound and the word times in two requests."""
     ssml, spans = to_ssml(p, text, fixed)
     marks = mp3 + '.marks'
-    problem = polly(p, ssml, marks, '--output-format', 'json', '--speech-mark-types', 'word')
+    problem = polly(p, ssml, marks, '--speech-mark-types', 'word', '--output-format', 'json')     # the list of types must not come last
     if problem:
         return problem, None
     times = word_times(spans, [json.loads(x) for x in lm.read_text(marks).splitlines() if x.strip()])
@@ -182,14 +199,14 @@ SAMPLE = [('The magnetic effect of electric current is used in many devices arou
 
 
 def sample():
-    """Records the word list and two approved lines with Kajal, and works out the rate that matches the approved pace."""
+    """Records the word list and two approved lines with Kajal, and compares their pace with the approved one."""
     p, fixed = choose_profile('polly'), fixed_words()
     d = os.path.join(lm.ROOT, 'voice_sample')
     os.makedirs(d, exist_ok=True)
     words = [w['word'] for w in fixed.values()]
     for i in range(0, len(words), 10):              # said twice: as Kajal says it by itself, then corrected
         ssml = '<speak>' + ''.join('%s, <break time="400ms"/>%s. <break time="900ms"/>' % tuple(
-            re.sub('</?(speak|prosody)[^>]*>', '', to_ssml(p, w, f)[0]) for f in ({}, fixed)) for w in words[i:i + 10]) + '</speak>'
+            re.sub('</?(speak|prosody|break)[^>]*>', '', to_ssml(p, w, f)[0]) for f in ({}, fixed)) for w in words[i:i + 10]) + '</speak>'
         problem = polly(p, ssml, os.path.join(d, 'words_%d.mp3' % (i // 10 + 1)), '--output-format', 'mp3')
         if problem:
             sys.exit(problem)
@@ -202,8 +219,7 @@ def sample():
     target = sum(s for _, s in SAMPLE)
     print('Listen to the files in %s' % d)
     print('Words, in this order, each said twice (by itself, then corrected): ' + ', '.join(words))
-    print('Pace: approved %.2f s, Kajal at rate %d %.2f s. To match, set polly.rate in tools/voice.json to %d.'
-          % (target, p['rate'], mine, round((100 + p['rate']) * mine / target - 100)))
+    print('The two lines take %.1f s; they took %.1f s when the packages were approved.' % (mine, target))
 
 
 TAIL = .4         # seconds kept after the last word, so that no sound is cut
@@ -253,7 +269,7 @@ def main():
     ap.add_argument('--provider', choices=['polly', 'edge', 'edge_calm'], help='needed until the canonical voice is approved')
     ap.add_argument('--force', action='store_true', help='record every line again')
     ap.add_argument('--no-build', action='store_true', help='do not build the zip afterwards')
-    ap.add_argument('--sample', action='store_true', help='record a short Kajal sample into voice_sample/ and measure its pace')
+    ap.add_argument('--sample', action='store_true', help='record a short Kajal sample into voice_sample/')
     a = ap.parse_args()
     if a.sample:
         return sample()

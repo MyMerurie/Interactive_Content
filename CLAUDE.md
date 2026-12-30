@@ -140,25 +140,26 @@ When the YOUR TURN bar opens over a workbench, the picture slides down 78 px in 
 |---|---|
 | Voice and engine | `Kajal`, `neural`. Not `generative`: it supports phonemes only partly and speech marks not at all |
 | Language and region | `en-IN`, `ap-south-1` (Mumbai) |
-| Speed | One value for the whole course, in `tools/voice.json`. Never change it for one package |
+| Speed and loudness | −19% and +5 dB, set in `tools/voice.json`. One value of each for the whole course. Never change them for one package |
 | Pace to match (*measured*) | 149 to 162 words a minute in the CORE packages, pauses inside lines included |
 | Pitch, whispering, emphasis tags | Not used. The neural voice does not support them |
 | Edge stand-in voice (`edge_calm`) | Drafts only. Never hand over a package recorded with it |
 
-The packages approved so far were recorded with the Edge stand-in, `en-IN-NeerjaExpressiveNeural` at −4%. Copy their pace and calm tone, not their voice.
+These values match the pace and loudness of the packages as they were approved. They were first recorded with a different voice, the Edge stand-in, and were recorded again with Kajal on 30 December 2026.
 
 **How the lines are cut**
 - Split each script paragraph into clips of **one or two sentences that carry one idea**. Keep every word and the order.
 - One clip = one caption. Approved CORE clips average 11 to 15 words and never pass 25.
 - Start a new clip wherever the picture must change or the learner must act.
-- Timing: first line starts at 1.4 s, 0.9 s between lines, 1.0 to 1.2 s at the end of a screen. Leave about 0.4 s of silence after the last word, so no sound is cut.
+- Timing: first line starts at 1.4 s, 0.9 s between lines, 1.0 to 1.2 s at the end of a screen. Leave about 0.4 s of silence after the last word, so no sound is cut. The tool adds it.
 - Never play narration during a hands-on moment or activity, and never play two voices at once.
 
 **How words are written and said**
 
 | In the script | Caption | Voice |
 |---|---|---|
-| Year: 1820, 1700s | As written | "eighteen twenty", "seventeen hundreds". The tool does this |
+| Year: "in 1820", "the 1700s" | As written | "eighteen twenty", "seventeen hundreds". The tool does this |
+| Large number that looks like a year: 1225 | In words | "one thousand two hundred and twenty-five", never "twelve twenty-five" |
 | Other numbers, units, symbols: 35², 5 V, 50% | In words | "thirty-five squared", "five volts", "fifty per cent" |
 | Letters: LED | As written | Letter by letter: "L E D" |
 | ON, OFF | As written | "on", "off", not letter by letter |
@@ -481,7 +482,7 @@ Only at **Finish topic**, sent with `postMessage` and as a window event: `{type:
 
 ### Once, before the first package
 1. Get `Reference_v2/` from the technical owner. It holds the player of Topic 4.1, Part 2, INTENSIVE, and it is not in this repository.
-2. Set up Kajal, run `python tools/make_voice.py --sample`, and listen. Agree the speed once with the project owner, and set it in `tools/voice.json`.
+2. Set up Kajal, run `python tools/make_voice.py --sample`, and listen.
 
 ### For each package
 Run commands from the folder that holds `tools/`.
@@ -553,8 +554,7 @@ Test each of the three packages separately.
 | Question | Who decides |
 |---|---|
 | Exact platform address for messages from the lesson | Platform team |
-| Final speed for Kajal, after listening to the sample. The files start at 0 | Project owner |
-| When the existing packages, recorded with the Edge stand-in, are recorded again with Kajal | Project owner |
+| Approval of Kajal's speed, loudness and pronunciation, after listening to the packages | Project owner |
 | Which LMS or player will run the packages, and its upload limit | Platform team |
 | Supported browsers and devices | Product and QA |
 | Who approves changes to shared code | Engineering lead |

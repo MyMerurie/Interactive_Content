@@ -13,12 +13,13 @@
       "rate": -4
     },
     "polly": {
-      "_note": "Chosen by the project owner on 30 December 2026. rate 0 is the starting value: run make_voice.py --sample, which works out the rate that matches the pace of the approved packages, and set it here once for the whole course.",
+      "_note": "Chosen by the project owner on 30 December 2026. rate -19 matches the pace of the approved packages: on 40 of their lines, Kajal at rate 0 was 1.22 times as fast. volume_db 5 makes Kajal as loud as the voice in the approved Science packages. One value of each for the whole course.",
       "role": "canonical",
       "voice": "Kajal",
       "engine": "neural",
       "lang": "en-IN",
-      "rate": 0,
+      "rate": -19,
+      "volume_db": 5,
       "region": "ap-south-1"
     },
     "edge": {

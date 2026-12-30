@@ -18,6 +18,8 @@
     {"word": "electrode", "say": "i-LEK-trohd", "xsampa": "I\"lEk.tr\\@Ud"},
     {"word": "electrodes", "say": "i-LEK-trohdz", "xsampa": "I\"lEk.tr\\@Udz"},
     {"word": "nichrome", "say": "NY-krohm", "xsampa": "\"naI.kr\\@Um"},
+    {"word": "nth", "say": "enth", "xsampa": "EnT"},
+    {"word": "2n", "say": "two en", "alias": "two n"},
     {"word": "LED", "say": "el-ee-DEE, three letters", "alias": "L E D"},
     {"word": "LEDs", "say": "el-ee-DEEZ", "alias": "L E Dees"}
   ]

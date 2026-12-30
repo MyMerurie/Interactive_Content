@@ -94,7 +94,7 @@ Records each narration line, measures it, and builds the zip. Only new or change
 |---|---|
 | `--provider polly` | Amazon Polly "Kajal", the course voice |
 | `--provider edge_calm`, `edge` | The free stand-in, for drafts only |
-| `--sample` | Record the word list and two approved lines with Kajal into `voice_sample/`, and work out the matching rate. No `--topic` needed |
+| `--sample` | Record the word list and two approved lines with Kajal into `voice_sample/`. No `--topic` needed |
 | `--force` | Record every line again |
 | `--no-build` | Stop after recording |
 
@@ -102,7 +102,7 @@ The voice, language and speed come from `voice.json` and cannot be changed on th
 
 With Kajal, words listed in `pronunciation.json` are said exactly as listed there, and `narration.js` gets the start time of every word. A changed pronunciation is recorded again by itself.
 
-It refuses narration that contains digits or symbols, except years such as 1820. Write "five volts", not "5 V": the voice and the captions share the same text. Both providers are online services, so the narration text is sent to them.
+It refuses narration that contains digits or symbols, except years such as "in 1820". Write "five volts", not "5 V": the voice and the captions share the same text. Both providers are online services, so the narration text is sent to them.
 
 It records four lines at a time. `narration.js` also gets `cue`, the time each sentence starts, so pictures can follow the voice. With a voice service that reports no sentence times, they are estimated from sentence length.
 
