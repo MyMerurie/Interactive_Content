@@ -100,6 +100,9 @@ async function open(keep, fast) {
 const byText = (w, t) => [...w.document.querySelectorAll('#front button')].find(b => b.textContent.includes(t));
 const hidden = e => { if (!e) return true; const s = getComputedStyle(e); return e.hidden || s.display === 'none' || s.visibility === 'hidden' || +s.opacity < .05; };
 
+const PRAISE = { C: 'Well done! You explored every idea in this lesson and put it to work. Keep that curiosity going!',
+  A: 'Brilliant thinking! You took on every challenge in this lesson and reasoned your way through. What will you work out next?',
+  I: 'You did it! You worked through this lesson step by step and finished every part. Be proud of your effort!' };
 let report = [];
 function say(ok, text) { report.push((ok === null ? 'NOTE  ' : ok ? 'PASS  ' : 'FAIL  ') + text); $('report').textContent = report.join('\n'); }
 
@@ -134,6 +137,39 @@ async function crawl(w) {
   }
   E.pause(); return { seen, wrong };
 }
+/* The test does not sit through the video. It marks a scene as played in the player's own saved form, then lets its last second run,
+   so that every tick still comes from the player. */
+function markPlayed(w, seg) {
+  const S = w.E.S;
+  if (S.played) S.played[seg.sc.id] = 'f'.repeat(Math.ceil(seg.dur / 4) + 1); else if (S.play) S.play[seg.sc.id] = [[0, seg.dur]];
+}
+async function tickAll(w, except) {
+  for (const seg of w.E.timeline()) {
+    if (w.E.S.seen[seg.sc.id] || seg.sc.id === except) continue;
+    markPlayed(w, seg); w.E.pause(); w.E.seek(seg.from + seg.dur - .6, true); w.E.play();
+    await until(() => w.E.S.seen[seg.sc.id], 5000, 'scene ' + seg.sc.id + ' was played in full and solved, but got no tick'); w.E.pause();
+  }
+}
+/* CLAUDE.md Section 6: clicking, skipping and playing only an end add nothing; below 100% nothing can be finished */
+async function percentTests(w) {
+  const E = w.E, T0 = E.timeline(), nums = [...w.document.querySelectorAll('#cidx .ci-row button')], n = E.concepts().length;
+  E.pause(); say(nums.length === n && nums.every(b => b.getAttribute('aria-label')), n + ' numbers, each a real button with a label');
+  nums[n - 1].click(); await sleep(150); E.pause();
+  say(Math.abs(E.S.t - T0[T0.length - 1].from) < 1.5, 'clicking the last number opens it at once'); say(E.percent() === 0, 'clicking the last number first shows ' + E.percent() + '% (expected 0%)');
+  const k = T0.findIndex(s => !s.act); T0[k].hands.forEach(x => { E.S.hands[x.key] = 1; });
+  E.seek(T0[k].from + T0[k].dur - 3.2, true); E.play(); const over = T0[k].from + T0[k].dur; await until(() => E.S.t >= over || E.S.seen[T0[k].sc.id], 9000, 'the end of a scene did not play'); await sleep(200); E.pause();
+  say(!E.S.seen[T0[k].sc.id] && E.percent() === 0, 'playing only the end of a micro-concept does not tick it');
+  w = await open(false, true); await begin(w); w.E.pause(); w.E.timeline().forEach(s => s.hands.forEach(x => { w.E.S.hands[x.key] = 1; }));
+  w.E.seek(w.E.total() - .4, true); w.E.play(); await until(() => byText(w, 'Watch again'), 6000, 'no end screen below 100%');
+  say(!byText(w, 'Finish topic') && w.E.percent() < 100, 'below 100% the end screen has no Finish topic (' + w.E.percent() + '%)');
+  say(w.document.querySelectorAll('#front .todo button').length === n - Object.keys(w.E.S.seen).length, 'the end screen links to every unfinished number');
+  say(lms.data['cmi.core.lesson_status'] === 'incomplete', 'the status stays incomplete below 100%');
+  for (const bad of ['{"t":12,"seen":', '[1,2]', '{"t":"x","done":5,"seen":[],"hands":null,"played":7,"play":7}', 'null']) {
+    frame.src = 'about:blank'; await sleep(250); lms.data = { 'cmi.core.lesson_status': 'incomplete', 'cmi.suspend_data': bad }; w = await open(true, false);
+    say(!!byText(w, 'Start the lesson') && w.E.percent() === 0, 'opens with damaged saved data ' + bad);
+  }
+  w = await open(false, true); await begin(w); return w;
+}
 async function test() {
   report = []; lms.errors = []; lms.refused = []; lms.longest = lms.badJson = 0; lms.mode = 'normal'; lms.data = {};
   say(null, $('lesson').value + '  ' + new Date().toISOString().slice(0, 10));
@@ -145,7 +181,10 @@ async function test() {
   const fixed = /launchTier\s*=\s*function/.test(file ? await (await fetch(file)).text() : '');
   say(null, 'path ' + tier + ', timeline ' + w.E.fmt(w.E.total()) + ' of video');
   if (fixed) say(!chooser, 'the package opens on its own path, with no path chooser');
-  if (w.document.querySelector('#cidx')) {
+  const v2 = typeof w.E.percent === 'function';   /* the player of the developer guide 2.0: exact percentage, free movement */
+  if (v2 && w.E.LOCK) say(null, 'this package turns the progress lock on (topic.json progress_lock), so the free-movement tests are skipped');
+  else if (v2) w = await percentTests(w);
+  else if (w.document.querySelector('#cidx')) {
     /* the introduction (27.16), then the numbers: they show progress and do nothing when clicked (27.13) */
     const T0 = w.E.timeline(), nums = [...w.document.querySelectorAll('#cidx .ci-row > *')];
     say(T0[0].sc.intro && T0[0].dur <= 20, 'opens with an introduction of ' + T0[0].dur.toFixed(1) + ' seconds (limit 20)');
@@ -153,7 +192,7 @@ async function test() {
     const t0 = w.E.S.t; nums.forEach(b => { b.click(); b.querySelector('i') && b.querySelector('i').click(); }); await sleep(60);
     say(nums.length > 0 && w.E.S.t === t0 && !w.E.playing() && !w.document.querySelector('#cidx button, #cidx a, #cidx [tabindex]'), 'clicking the ' + nums.length + ' progress numbers does not move the lesson');
   }
-  if (w.document.querySelector('#cidx')) {
+  if (!v2 && w.document.querySelector('#cidx')) {
     /* no skipping ahead by the seek bar, the keys or the chapters list; going back is free (9.7) */
     w = await open(false, true); await begin(w); w.E.pause();
     const S = w.E.S, T0 = w.E.timeline(), bar = w.document.querySelector('#bar'), box = w.document.querySelector('#chapList');
@@ -188,9 +227,15 @@ async function test() {
   const nh = T.reduce((n, s) => n + s.hands.length, 0), na = T.filter(s => s.act).length;
   say(seen.hands === nh && seen.acts === na, 'played ' + seen.hands + ' of ' + nh + ' hands-on moments and ' + seen.acts + ' of ' + na + ' activities');
   say(!wrong.length, wrong.length ? wrong.join('; ') : 'no broken text on screen; narrator hidden during every interaction');
-  w.E.seek(w.E.total() - .4, true); w.E.play();
+  if (v2) await tickAll(w);
+  else { w.E.seek(w.E.total() - .4, true); w.E.play(); }
   const fin = await until(() => byText(w, 'Finish topic'), 6000, 'the end screen did not appear');
   say(lms.data['cmi.core.lesson_status'] === 'incomplete', 'still incomplete until Finish topic is pressed');
+  if (v2) {
+    say(w.E.percent() === 100 && w.document.querySelector('#front').textContent.includes('100%'), 'the congratulations screen opens at 100%');
+    say(w.document.querySelector('#front').textContent.includes(PRAISE[w.E.S.tier]), 'it shows this package\'s own message, word for word');
+    say(!Object.values(lms.data).some(v => /score/.test(v)) && !lms.calls.some(c => /score|=passed|=failed/.test(c)), 'no score, passed or failed is sent');
+  }
   fin.click(); await sleep(100);
   say(lms.data['cmi.core.lesson_status'] === 'completed' && lms.data['cmi.core.exit'] === '', 'Finish topic writes completed and clears exit');
   frame.src = 'about:blank'; await sleep(300);

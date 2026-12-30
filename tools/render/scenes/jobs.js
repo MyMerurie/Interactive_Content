@@ -1,0 +1,6 @@
+window.JSOBS=()=>JOBS.filter(j=>j.st==='wait'||j.st==='run').map(j=>j.name+':'+(j.k||0)+'/'+j.spp).join(' ');
+window.wait=async(ms=50000)=>{const T=Date.now();while(JSOBS()&&Date.now()-T<ms)await new Promise(r=>setTimeout(r,200));return LOG.splice(0).join('\n')+' | open '+JSOBS()};
+window.BENCH=o=>Object.assign({scene:'bench',w:1920,h:1200,cp:[0,2.2,16],ct:[0,0,0],fov:.1875,key:[1.0,.72,0]},o);
+window.DESK=o=>Object.assign({scene:'deskp',w:1920,h:1080,cp:[0,1.3,11],ct:[0,.12,0],fov:.245,key:[1.05,.8,0]},o);
+window.PORT=(v,o)=>Object.assign({scene:'port',w:760,h:860,cp:[0,-.25,7.5],ct:[0,-.42,0],fov:.187,key:[1.15,.75,0],def:v?'VOLTA|TURN (-.34)|BROW .030|BROWC vec3(.16,.14,.13)|IRIS vec3(.10,.05,.02)|HAIR vec3(.42,.41,.40)|COAT vec3(.018,.028,.070)|VEST vec3(.62,.55,.40)|WALL vec3(.16,.085,.045)':'TURN .34|BROW .024|BROWC vec3(.20,.17,.15)|IRIS vec3(.05,.09,.12)|HAIR vec3(.72,.70,.66)|COAT vec3(.17,.035,.030)|VEST vec3(.60,.46,.20)|WALL vec3(.035,.10,.075)'},o);
+window.SPR=(id,o)=>Object.assign({scene:'sprite',def:'ID '+id,key:[1.15,.8,0]},{1:{name:'cell',w:420,h:920,cp:[-1.2,1.2,8],ct:[0,.10,0],fov:.158},2:{name:'arc',w:760,h:600,cp:[0,.4,8],ct:[0,.22,0],fov:.120},3:{name:'paper',w:900,h:420,cp:[0,4.2,8],ct:[0,.0,0],fov:.077},4:{name:'lemon',w:620,h:460,cp:[0,1.6,8],ct:[.03,0,0],fov:.105}}[id],o);

@@ -293,6 +293,9 @@ def check_v2(topic_dir, cfg, lesson, f):
     if not S or not S[0].get('concept') or len(set(names)) != len(names):
         f.error('6', 'every numbered screen needs its own concept title, starting with the first scene')
     check_narration(lesson, f)
+    for key, text in lm.narration_lines(lesson).items():
+        if key != T.get('praiseClip') and len(text.split()) > 25:
+            f.warn('3.2', 'narration %s has %d words; approved clips never pass 25, so cut it into two clips' % (key, len(text.split())))
     for s in S:
         if s.get('tiers') or isinstance(s.get('activity'), dict):
             f.error('1', 'scene %s switches by pathway; write it for this package only' % s['id'])

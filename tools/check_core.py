@@ -45,7 +45,8 @@ def reference_lesson(name=None):
     if name and name != core['reference']:
         if name not in others:
             sys.exit('%r is not a reference lesson in tools/core.json. Known: %s' % (name, ', '.join([core['reference']] + list(others))))
-        core = dict(core, reference=name, core_files=others[name]['core_files'])
+        core = dict(core, reference=name, core_files=others[name]['core_files'],
+                    guidelines_version=others[name].get('guidelines_version', '1.5'))
     ref = os.path.join(lm.ROOT, core['reference'])
     if not os.path.exists(os.path.join(ref, 'topic.json')):
         sys.exit('The reference lesson "%s" is not in %s.\nThe shared core is copied from it and compared with it, so add that '

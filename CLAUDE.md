@@ -482,6 +482,7 @@ Only at **Finish topic**, sent with `postMessage` and as a window event: `{type:
 
 ### Once, before the first package
 1. Get `Reference_v2/` from the technical owner. It holds the player of Topic 4.1, Part 2, INTENSIVE, and it is not in this repository.
+   Or run `python tools/setup_reference.py`, which rebuilds it from that finished package and compares every shared file.
 2. Set up Kajal, run `python tools/make_voice.py --sample`, and listen.
 
 ### For each package
@@ -490,6 +491,7 @@ Run commands from the folder that holds `tools/`.
 1. **Study:** read the script and the NCERT pages, then watch the approved package closest to it. For each screen, write one line each for the picture, its states, the movements and the learner's action.
 2. **Set up:** `python tools/new_topic.py --dir <folder> --class <n> --subject <Name> --chapter <n> --topic <n> --title "<title>" --part <n> --parts <n> --part-title "<part title>" --reference Reference_v2`. It makes one folder for each of the three packages. The title is the exact NCERT heading.
 3. **Name it:** put the package's own ID, title and zip name in `topic.json`, and its own `TOPIC.code` in the lesson. `new_topic.py` still writes the older names: set `guidelines_version` to `2.0`, and `build_zip.py` then lists each name that must change and the right one.
+   With `--reference Reference_v2`, it now writes the names, version, tier and congratulations message of this guide by itself.
 4. **Fix the pathway:** set the tier in the lesson (`I`, `C` or `A`), so no path chooser appears.
 5. **Cut the narration** into lines, and check every hard word against the pronunciation list (Section 3.2).
 6. **Record the voice first:** `python tools/make_voice.py --topic <folder> --provider polly --no-build`. Then do the listening check. The animation follows the word times, so record before animating.
@@ -546,6 +548,18 @@ Test each of the three packages separately.
 - [ ] Largest `suspend_data` is under 4,000 characters
 
 **Hand over with:** the zip, validator result, test notes, timing, image sources, mascot notes for each screen, any words added to the pronunciation list, who did the listening check, and the NCERT edition and pages used.
+
+---
+
+## 9A. Learn from every package
+
+This applies to every session and every person that builds, fixes or reviews a package, with or without the `make-scorm` skill.
+
+1. **Before you start,** run `python tools/learn.py start` and apply every open lesson.
+2. **To build a package,** follow the skill `.claude/skills/make-scorm/SKILL.md`.
+3. **After a package, a review or any correction,** do step 7 of that skill: fix the cause, then update every file the next package will use.
+4. **Only add; never remove.** Rules, lessons, checks, pronunciations, tools and picture sources stay. A wrong line may be replaced only when a person approves it, and its old text is kept in `ARCHIVE.md`.
+5. **Before you finish,** `python tools/learn.py check` must be clean. Then commit, so that other sessions and computers have it.
 
 ---
 

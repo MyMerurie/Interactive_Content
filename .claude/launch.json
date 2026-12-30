@@ -4,8 +4,34 @@
     {
       "name": "electricity",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "8767", "--directory", "electricity/lesson"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8767",
+        "--directory",
+        "electricity/lesson"
+      ],
       "port": 8767
+    },
+    {
+      "name": "scorm-test",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8770",
+        "--bind",
+        "127.0.0.1"
+      ],
+      "port": 8770
+    },
+    {
+      "name": "picture-render",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "tools/render/scenes/serve.py"
+      ],
+      "port": 8774
     }
   ]
 }

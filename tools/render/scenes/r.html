@@ -1,0 +1,18 @@
+<!doctype html><body style="margin:0;background:#889"><canvas id="c" style="max-width:100%;max-height:100vh"></canvas><script>
+const FV=`#version 300 es
+precision highp float;uniform sampler2D P;uniform float N;out vec4 o;void main(){vec4 a=texelFetch(P,ivec2(gl_FragCoord.xy),0)/N;vec3 c=a.a>0.?a.rgb/a.a:vec3(0);c*=.80;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);c=pow(clamp(c,0.,1.),vec3(1./2.2));o=vec4(c*a.a,a.a);}`;
+window.JOBS=[];window.LOG=[];
+/* o:{scene,def,name,w,h,cp,ct,fov,on,bl,key,spp,scale} renders in tiles so no single draw is long */
+async function render(o){const T=u=>fetch(u,{cache:'reload'}).then(r=>r.text());const src='#version 300 es\n'+(o.def||'').split('|').filter(Boolean).map(d=>'#define '+d+'\n').join('')+await T('core.glsl')+await T(o.scene+'.glsl')+await T('tail.glsl');
+const s=o.scale||1,w=Math.round(o.w*s),h=Math.round(o.h*s),c=document.getElementById('c');c.width=w;c.height=h;const g=c.getContext('webgl2',{preserveDrawingBuffer:true,premultipliedAlpha:true});if(!g.getExtension('EXT_color_buffer_float'))throw 'no float';
+const pr=fs=>{const p=g.createProgram();for(const [t,x] of [[g.VERTEX_SHADER,`#version 300 es
+void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position=vec4(p,0,1);}`],[g.FRAGMENT_SHADER,fs]]){const q=g.createShader(t);g.shaderSource(q,x);g.compileShader(q);if(!g.getShaderParameter(q,g.COMPILE_STATUS))throw g.getShaderInfoLog(q);g.attachShader(p,q)}g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS))throw g.getProgramInfoLog(p);return p};
+const t0=performance.now(),A=pr(src),B=pr(FV),X=[0,1].map(()=>{const t=g.createTexture();g.bindTexture(g.TEXTURE_2D,t);g.texImage2D(g.TEXTURE_2D,0,g.RGBA32F,w,h,0,g.RGBA,g.FLOAT,null);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.NEAREST);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MAG_FILTER,g.NEAREST);const f=g.createFramebuffer();g.bindFramebuffer(g.FRAMEBUFFER,f);g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_2D,t,0);g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT);return{t,f}});
+g.viewport(0,0,w,h);const U=n=>g.getUniformLocation(A,n),px=new Float32Array(4);let k=0;const tn=Math.max(1,Math.round(w*h/260000)),tw=Math.ceil(w/tn);
+for(;k<o.spp;k++){g.useProgram(A);g.bindTexture(g.TEXTURE_2D,X[k&1].t);g.bindFramebuffer(g.FRAMEBUFFER,X[1-(k&1)].f);g.uniform2f(U('R'),w,h);g.uniform1i(U('F'),k);g.uniform3f(U('CP'),...o.cp);g.uniform3f(U('CT'),...o.ct);g.uniform1f(U('FOV'),o.fov);g.uniform1f(U('ON'),o.on||0);g.uniform4f(U('BL'),...(o.bl||[0,0,0,0]));g.uniform3f(U('KEY'),...(o.key||[1.5,1,0]));
+g.enable(g.SCISSOR_TEST);for(let i=0;i<tn;i++){g.scissor(i*tw,0,tw,h);g.drawArrays(g.TRIANGLES,0,3);g.readPixels(i*tw,0,1,1,g.RGBA,g.FLOAT,px)}g.disable(g.SCISSOR_TEST);
+o.k=k;if(k%8===7)await new Promise(r=>{const m=new MessageChannel();m.port1.onmessage=r;m.port2.postMessage(0)})}
+g.useProgram(B);g.bindTexture(g.TEXTURE_2D,X[k&1].t);g.bindFramebuffer(g.FRAMEBUFFER,null);g.uniform1f(g.getUniformLocation(B,'N'),k);g.drawArrays(g.TRIANGLES,0,3);
+const bl=await new Promise(r=>c.toBlob(r,'image/png'));await fetch('/out/'+o.name+'.png',{method:'PUT',body:bl});X.forEach(x=>{g.deleteTexture(x.t);g.deleteFramebuffer(x.f)});return o.name+' '+Math.round(performance.now()-t0)+' ms'}
+let chain=Promise.resolve();function job(o){o.st='wait';JOBS.push(o);chain=chain.then(()=>{o.st='run';return render(o)}).then(r=>{o.st='done';LOG.push(r)},e=>{o.st='fail';LOG.push(o.name+' FAIL '+e)})}
+</script><script src="jobs.js"></script>

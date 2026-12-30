@@ -168,6 +168,19 @@ Open `http://localhost:8770/tools/mock_lms.html?lesson=potential_difference/p01/
 
 For the reference lesson, choose the path in the page. Its one expected failure is `cmi.interactions.0.type = "other"`, the known defect TD-05. New packages do not trigger it, because they have no question-bank round.
 
+### Tools for guide 2.0
+
+Packages with `guidelines_version` 2.0 follow the current [CLAUDE.md](../CLAUDE.md). Where an older part of this page differs, for example on the introduction, the clickable numbers or the progress lock, CLAUDE.md is right.
+
+| Tool | What it does |
+|---|---|
+| `setup_reference.py` | Rebuilds `Reference_v2/` from the finished package in this repository, and compares every shared file |
+| `new_topic.py --reference Reference_v2` | Writes the IDs, version, title lines and congratulations message of guide 2.0, from `templates/scene_topic_v2.js.tpl`. Refuses to start while the last package is not recorded in `LESSONS.md` |
+| `check_script.py` | Compares narration, screen titles, on-screen text and feedback with the approved script. `build_zip.py` runs it too |
+| `mock_lms.html` | Recognises the exact-percentage player and tests it: clicking or skipping adds nothing, no **Finish topic** below 100%, the right message at 100%, damaged saved data |
+| `learn.py` | `start` prints the open lessons, `check` fails when knowledge was removed or a package was not recorded, `archive` keeps the old text of an approved replacement |
+| `render/` | Draws 3D objects as code in the browser; `render/pack.py` saves them as WebP |
+
 ### Support files
 
 | File | Purpose |

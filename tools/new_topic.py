@@ -36,6 +36,8 @@ import shutil
 import sys
 
 import check_core
+import check_lesson
+import learn
 import lesson_model as lm
 
 TPL = os.path.join(lm.HERE, 'templates')
@@ -87,10 +89,12 @@ def make_package(a, path, core, ref_lesson, ref_cfg):
     p = lm.PATHS[path]
     dest = os.path.join(lm.ROOT, a.dir, 'p%02d' % a.part, p['folder'])
     short = a.subject_short or lm.words(a.subject)[:3]
-    ids = lm.derive_ids(a.cls, a.subject, short, a.chapter, a.topic, a.title, a.part, path)
+    v2 = core.get('guidelines_version', '1.5').startswith('2')             # set for the reference lesson in core.json
+    ids = (lm.derive_ids_v2(a.cls, short, a.chapter, a.topic, a.part_title or a.title, a.part, path) if v2 else
+           lm.derive_ids(a.cls, a.subject, short, a.chapter, a.topic, a.title, a.part, path))
     topic_file, part = 'topic%d.js' % a.topic, ' · Part %d' % a.part if a.parts > 1 else ''
     cfg = dict(ids, **{
-        'guidelines_version': '1.5', 'path': path, 'part': a.part, 'parts': a.parts,
+        'guidelines_version': '2.0' if v2 else '1.5', 'path': path, 'part': a.part, 'parts': a.parts,
         'class': a.cls, 'subject': a.subject, 'subject_short': short, 'chapter': a.chapter, 'topic': a.topic, 'title': a.title,
         'package_title': 'Class %d %s: %s (video lesson) - Chapter %d, Topic %d%s, %s' % (
             a.cls, a.subject, a.title, a.chapter, a.topic, ', Part %d' % a.part if a.parts > 1 else '', p['label']),
@@ -111,9 +115,13 @@ def make_package(a, path, core, ref_lesson, ref_cfg):
         'KICKER': js_str('Class %d · %s · Chapter %d · %s<br>%d.%d %s · Part %d of %d · %s' % (a.cls, a.subject, a.chapter, a.ncert_chapter,
                           a.chapter, a.topic, a.title, a.part, a.parts, p['label']) if a.part_title else
                           'Class %d · %s · Chapter %d · Topic %d%s' % (a.cls, a.subject, a.chapter, a.topic, part)),
+        'PRAISE': js_str(check_lesson.PRAISE[path]),
         'NEXT': 'part' if a.part < a.parts else 'topic',
         'NCERT_TEXTBOOK': a.ncert_textbook, 'NCERT_EDITION': a.ncert_edition, 'NCERT_CHAPTER': a.ncert_chapter, 'NCERT_PAGES': a.ncert_pages,
     }
+    if v2:                                                              # the exact NCERT chapter and topic headings, above our own title
+        names['KICKER'] = js_str('Class %d · %s · Chapter %d<br>%s<br>%d.%d %s%s' % (a.cls, a.subject, a.chapter, a.ncert_chapter,
+                                 a.chapter, a.topic, a.title, ' · Part %d of %d' % (a.part, a.parts) if a.parts > 1 else ''))
     lesson = os.path.join(dest, 'lesson')
     libs = [core['optional_libraries'][a.with_lib]] if a.with_lib else []
     for rel in core['core_files'] + libs:                               # the shared core, byte for byte
@@ -123,8 +131,12 @@ def make_package(a, path, core, ref_lesson, ref_cfg):
     style = topic_file.replace('.js', '.css')
     ref_style = os.path.join(ref_lesson, 'assets', ref_cfg['topic_file'].replace('.js', '.css'))
     if os.path.exists(ref_style):                                       # a lesson that draws its own scenes
-        shutil.copyfile(ref_style, os.path.join(lesson, 'assets', style))
-        code = [('scene_topic.js.tpl', os.path.join('lesson', 'assets', topic_file))]
+        css = lm.read_text(ref_style)
+        if v2:                                                          # the look stays; the reference lesson's own pictures do not
+            shared = {r.split('/')[-1] for r in core['core_files']}
+            css = re.sub(r'url\(img/([^)]+)\)', lambda m: m.group(0) if m.group(1) in shared else 'url(img/%s.webp)' % lm.TODO, css)
+        write(os.path.join(lesson, 'assets', style), css)
+        code = [('scene_topic_v2.js.tpl' if v2 else 'scene_topic.js.tpl', os.path.join('lesson', 'assets', topic_file))]
     else:
         code = [('topic.js.tpl', os.path.join('lesson', 'assets', topic_file)), ('figs.js.tpl', os.path.join('lesson', 'assets', 'figs.js'))]
     for tpl, out in (*code,
@@ -171,6 +183,10 @@ def main():
     paths = [k for k, v in lm.PATHS.items() if v['folder'] in wanted]
     if not wanted or len(paths) != len(set(wanted)):
         sys.exit('--paths takes any of: ' + ', '.join(v['folder'] for v in lm.PATHS.values()))
+    owed = learn.unrecorded()
+    if owed:
+        sys.exit('Record what the last package taught before starting a new one: %s\nAdd the lessons and a History row to %s, then run '
+                 'python tools/learn.py check' % (', '.join(owed), learn.LESSONS))
     core, ref_lesson = check_core.reference_lesson(a.reference)
     ref_cfg = lm.read_json(os.path.join(lm.ROOT, core['reference'], 'topic.json'))
     need = core['core_files'] + ['index.html'] + ([core['optional_libraries'][a.with_lib]] if a.with_lib else [])

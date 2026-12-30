@@ -9,6 +9,7 @@ A release build stops on any of these
   placeholders  TODO-TOPIC anywhere in the lesson or topic.json
   content       check_lesson.py finds an error (IDs, NCERT record, screens, instructions, feedback, pictures)
   narration     a line has no clip, a clip has no line, or a listed clip file is missing
+  script        check_script.py finds narration or a screen title that differs from the approved script (guide 2.0)
   time          the learner would need more than 10 minutes (check_time.py)
   structure     scorm_validate.py finds an error in the finished zip
 
@@ -24,6 +25,7 @@ import zipfile
 from xml.sax.saxutils import escape
 
 import check_lesson
+import check_script
 import check_time
 import lesson_model as lm
 import scorm_validate
@@ -125,6 +127,8 @@ def main():
     check_lesson.check(topic_dir, cfg, data, content)
     if not cfg['_legacy']:
         check_time.check(topic_dir, cfg, data, findings=content)
+    if cfg['_v2'] and not cfg['_legacy']:
+        check_script.check(topic_dir, cfg, data, content)
     gate_narration(topic_dir, cfg, data, voice)
     content.show(downgrade=a.allow_placeholders)
     voice.show(downgrade=a.allow_silent)
@@ -159,6 +163,8 @@ def main():
         name, os.path.getsize(out) // 1024, len(files) + 1, ' (%d warning(s))' % len(warns) if warns else ''))
     if wip:
         print('Work in progress only: do not upload this file.')
+    elif not cfg['_legacy']:
+        print('Next: test it, then record what it taught in .claude/skills/make-scorm/LESSONS.md and run python tools/learn.py check')
 
 
 if __name__ == '__main__':

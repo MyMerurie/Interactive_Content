@@ -8,6 +8,7 @@
 /square_numbers/
 /Reference_v2/
 /voltaic_cell/
+/quadrilaterals_t5/
 
 # Voice samples
 /voice_sample/
@@ -27,3 +28,6 @@ CLAUDE.local.md
 # OS files
 .DS_Store
 Thumbs.db
+
+# Picture renders before conversion
+/tools/render/**/out/
