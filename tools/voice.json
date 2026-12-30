@@ -1,11 +1,11 @@
 {
-  "_comment": "The one MyMercurie voice (Section 27.5). Every package of every topic uses it. Changing a value here changes the whole course and needs a Section 21 decision. make_voice.py reads this file and has no option to override it.",
+  "_comment": "The one MyMercurie voice (CLAUDE.md, Section 3). Every package of every topic uses it. Changing a value here changes the whole course and needs approval from the project owner. make_voice.py reads this file and has no option to override it. Fixed pronunciations are in pronunciation.json.",
   "canonical": "polly",
   "approved_by_project_owner": false,
   "_approved_note": "Set to true once the project owner has listened to a sample and confirmed the canonical voice. Until then make_voice.py asks for an explicit --provider.",
   "profiles": {
     "edge_calm": {
-      "_note": "The stand-in voice at the speed used by the Class 8 Science Chapter 4 packages on main and by the reference package (measured from their clips). The developer guide lists +12% but leaves the final voice open (Section 10).",
+      "_note": "The stand-in voice at the speed of the approved Class 8 Science Chapter 4 packages (measured from their clips). Use it only for drafts.",
       "role": "stand-in",
       "voice": "en-IN-NeerjaExpressiveNeural",
       "engine": "neural",
@@ -13,11 +13,12 @@
       "rate": -4
     },
     "polly": {
+      "_note": "Chosen by the project owner on 30 December 2026. rate 0 is the starting value: run make_voice.py --sample, which works out the rate that matches the pace of the approved packages, and set it here once for the whole course.",
       "role": "canonical",
       "voice": "Kajal",
       "engine": "neural",
       "lang": "en-IN",
-      "rate": 12,
+      "rate": 0,
       "region": "ap-south-1"
     },
     "edge": {

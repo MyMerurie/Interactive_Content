@@ -1,6 +1,6 @@
 # Tools
 
-These tools create, voice, check and build MyMercurie SCORM 1.2 packages under the rules in [CLAUDE.md](../CLAUDE.md), version 1.5. If a tool and CLAUDE.md disagree, CLAUDE.md is right and the tool needs fixing.
+These tools create, voice, check and build MyMercurie SCORM 1.2 packages under the rules in [CLAUDE.md](../CLAUDE.md). If a tool and CLAUDE.md disagree, CLAUDE.md is right and the tool needs fixing.
 
 ## Before you start
 
@@ -8,8 +8,8 @@ These tools create, voice, check and build MyMercurie SCORM 1.2 packages under t
 |---|---|
 | Python 3 and Node.js | everything |
 | `pip install mutagen` | measuring narration clips |
-| `pip install edge-tts` | the stand-in voice |
-| AWS CLI with your own credentials | the Amazon Polly voice |
+| AWS CLI with your own sign-in | the voice, Amazon Polly "Kajal" ([setup](../KAJAL_VOICE_GUIDE.md)) |
+| `pip install edge-tts` | the free stand-in voice, for drafts only |
 | A reference lesson beside `tools/`: `electricity/`, or `Reference/` (the Class 8 Locker Puzzle package, unpacked) | creating packages and checking the shared core. Neither is in this repository |
 
 Run every command from the folder that holds `tools/`. Add `-h` to any Python tool for its help.
@@ -42,7 +42,7 @@ Then, for each package folder:
    ```
 4. Record the voice and build the release zip:
    ```powershell
-   python tools/make_voice.py --topic potential_difference/p01/core --provider edge
+   python tools/make_voice.py --topic potential_difference/p01/core --provider polly
    ```
 5. Test it in a browser (see [mock_lms.html](#mock_lmshtml)).
 
@@ -92,14 +92,17 @@ Records each narration line, measures it, and builds the zip. Only new or change
 
 | Option | Meaning |
 |---|---|
-| `--provider polly` | Amazon Polly "Kajal", listed as the canonical voice |
-| `--provider edge` | The free stand-in |
+| `--provider polly` | Amazon Polly "Kajal", the course voice |
+| `--provider edge_calm`, `edge` | The free stand-in, for drafts only |
+| `--sample` | Record the word list and two approved lines with Kajal into `voice_sample/`, and work out the matching rate. No `--topic` needed |
 | `--force` | Record every line again |
 | `--no-build` | Stop after recording |
 
 The voice, language and speed come from `voice.json` and cannot be changed on the command line, because the whole course uses one voice. Until the project owner approves that voice and sets `approved_by_project_owner` to `true`, you must name a provider.
 
-It refuses narration that contains digits or symbols. Write "five volts", not "5 V": the voice and the captions share the same text. Both providers are online services, so the narration text is sent to them.
+With Kajal, words listed in `pronunciation.json` are said exactly as listed there, and `narration.js` gets the start time of every word. A changed pronunciation is recorded again by itself.
+
+It refuses narration that contains digits or symbols, except years such as 1820. Write "five volts", not "5 V": the voice and the captions share the same text. Both providers are online services, so the narration text is sent to them.
 
 It records four lines at a time. `narration.js` also gets `cue`, the time each sentence starts, so pictures can follow the voice. With a voice service that reports no sentence times, they are estimated from sentence length.
 

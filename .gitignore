@@ -9,6 +9,9 @@
 /Reference_v2/
 /voltaic_cell/
 
+# Voice samples
+/voice_sample/
+
 # Build caches
 __pycache__/
 *.pyc

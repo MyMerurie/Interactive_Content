@@ -193,7 +193,7 @@ Next, for each package folder (example: %s)
   1. Fill SCRIPT.md, and get it approved
   2. Write lesson/assets/%s from the script; add approved pictures to lesson/assets/img and ASSET_INVENTORY.md
   3. python tools/build_zip.py --topic %s --allow-placeholders --allow-silent     (shows what is left to do)
-  4. python tools/make_voice.py --topic %s --provider edge
+  4. python tools/make_voice.py --topic %s --provider polly     (KAJAL_VOICE_GUIDE.md)
   5. Test it in a browser with tools/mock_lms.html
 Then, for the whole topic
   6. python tools/check_topic.py --topic %s''' % (one, 'topic%d.js' % a.topic, one, one, a.dir))

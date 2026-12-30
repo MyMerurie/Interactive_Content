@@ -1,0 +1,24 @@
+{
+  "_comment": "Words that Kajal must say in one fixed way, used by make_voice.py (CLAUDE.md, Section 3). word: matched as a whole word, capitals ignored; list plurals and possessives separately. say: the sound, for people. xsampa: symbols from the Amazon Polly table for English (Indian). alias: other words to read out instead. Captions never change. Listen with make_voice.py --sample: it says every word twice, first as Kajal says it by itself, then corrected. If the first is right, delete the row.",
+  "words": [
+    {"word": "coil", "say": "koyl, one smooth syllable", "xsampa": "kOIl"},
+    {"word": "coils", "say": "koylz", "xsampa": "kOIlz"},
+    {"word": "Oersted", "say": "UR-sted", "xsampa": "\"3:.stEd"},
+    {"word": "Oersted's", "say": "UR-stedz", "xsampa": "\"3:.stEdz"},
+    {"word": "Volta", "say": "VOL-tuh", "xsampa": "\"vQl.t@"},
+    {"word": "Volta's", "say": "VOL-tuhz", "xsampa": "\"vQl.t@z"},
+    {"word": "Voltaic", "say": "vol-TAY-ik", "xsampa": "vQl\"teI.Ik"},
+    {"word": "Galvani", "say": "gal-VAH-nee", "xsampa": "g{l\"vA:.ni"},
+    {"word": "Galvani's", "say": "gal-VAH-neez", "xsampa": "g{l\"vA:.niz"},
+    {"word": "Galvanic", "say": "gal-VAN-ik", "xsampa": "g{l\"v{n.Ik"},
+    {"word": "Luigi", "say": "loo-EE-jee", "xsampa": "lu:\"i.dZi"},
+    {"word": "Alessandro", "say": "al-es-SAN-droh", "xsampa": "{.lE\"s{n.dr\\@U"},
+    {"word": "electrolyte", "say": "i-LEK-truh-lyt", "xsampa": "I\"lEk.tr\\@.laIt"},
+    {"word": "electrolytes", "say": "i-LEK-truh-lyts", "xsampa": "I\"lEk.tr\\@.laIts"},
+    {"word": "electrode", "say": "i-LEK-trohd", "xsampa": "I\"lEk.tr\\@Ud"},
+    {"word": "electrodes", "say": "i-LEK-trohdz", "xsampa": "I\"lEk.tr\\@Udz"},
+    {"word": "nichrome", "say": "NY-krohm", "xsampa": "\"naI.kr\\@Um"},
+    {"word": "LED", "say": "el-ee-DEE, three letters", "alias": "L E D"},
+    {"word": "LEDs", "say": "el-ee-DEEZ", "alias": "L E Dees"}
+  ]
+}

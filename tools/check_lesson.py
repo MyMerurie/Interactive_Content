@@ -123,9 +123,13 @@ def check_screens(cfg, lesson, f):
         f.warn('27.4', 'Accelerate should add deeper reasoning: a K.thinkHand or a Challenge activity')
 
 
+# A year stays in digits, as in the approved packages ("in 1820"): the voice reads it as a year
+YEARS = re.compile(r'\b(?:1[0-9]|20)[0-9][0-9]s?\b')
+
+
 def check_narration(lesson, f):
     for key, text in lm.narration_lines(lesson).items():
-        bad = sorted(set(SYMBOLS.findall(text)))
+        bad = sorted(set(SYMBOLS.findall(YEARS.sub('', text))))
         if bad:
             f.error('28.8', 'narration %s contains %s: write numbers and symbols as words, because voice and captions share this text'
                     % (key, ' '.join(bad)))
