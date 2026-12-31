@@ -17,3 +17,18 @@ window.GRAPHDESK=o=>Object.assign({scene:'graphdesk',def:'MODE 1',name:'graphdes
 window.GRAPHBOARD=o=>Object.assign({scene:'graphdesk',def:'MODE 2',name:'graphboard',w:1920,h:1080,cp:[0,0,35],ct:[0,0,0],fov:.18,key:[1.05,.85,0]},o);
 window.GRAPHRULER=o=>Object.assign({scene:'graphdesk',def:'MODE 3',name:'graphruler',w:1800,h:180,cp:[0,35,.01],ct:[0,0,0],fov:.0146,key:[1.15,.8,0]},o);
 window.GRAPHHERO=o=>Object.assign({scene:'graphdesk',def:'MODE 4',name:'graphhero',w:1920,h:1080,cp:[-1.6,13.5,12.5],ct:[-3.05,-.2,.35],fov:.285,key:[1.1,.8,0]},o);
+/* GRAPHCORK: a cork board with a thread between two brass pins. GRAPHTWO: the title picture with only (0, 1), (3, 7) and the line. */
+window.GRAPHCORK=o=>Object.assign({scene:'graphdesk',def:'MODE 5',name:'graphcork',w:1920,h:1080,cp:[0,0,35],ct:[0,0,0],fov:.18,key:[1.05,.85,0]},o);
+window.GRAPHTWO=o=>GRAPHHERO(Object.assign({def:'MODE 4|TWO 1',name:'graphtwo'},o));
+/* GRAPHPINS: the cork board without a thread. GRAPHCARD: one blank pinned card for a cut-out. GRAPHBOOK: an open blank register from above. GRAPHCLUE: title picture, four pinned cards joined by threads. */
+window.GRAPHPINS=o=>GRAPHCORK(Object.assign({def:'MODE 5|EMPTY 1',name:'graphpins'},o));
+window.GRAPHCARD=o=>Object.assign({scene:'graphdesk',def:'MODE 7',name:'graphcard',w:900,h:560,cp:[0,0,35],ct:[0,0,0],fov:.040,key:[1.05,.85,0]},o);
+window.GRAPHBOOK=o=>GRAPHDESK(Object.assign({def:'MODE 6',name:'graphbook'},o));
+window.GRAPHCLUE=o=>GRAPHCORK(Object.assign({def:'MODE 5|CARDS 1',name:'graphclue',cp:[-1.5,-7.5,21],ct:[-5.0,.35,0],fov:.255},o));
+/* GRAPHSAND: five pebbles on sand from above, room on the right. GRAPHSHORE: title picture of the same pebbles. */
+window.GRAPHSAND=o=>GRAPHDESK(Object.assign({def:'MODE 8',name:'graphsand'},o));
+window.GRAPHSHORE=o=>GRAPHHERO(Object.assign({def:'MODE 8|SEEN 1',name:'graphshore'},o));
+/* GRAPHRAMP: a gentle and a steep plank on two crates, empty wall above. GRAPHSLOPE: title picture of the same ramps. GRAPHTILES: 1, 3, 5 and 7 clay tiles from above, empty cement above them. */
+window.GRAPHRAMP=o=>GRAPHCORK(Object.assign({def:'MODE 9',name:'graphramp',cp:[0,3.5,30],fov:.21},o));
+window.GRAPHSLOPE=o=>GRAPHCORK(Object.assign({def:'MODE 9',name:'graphslope',cp:[-15,3.5,26],ct:[-8.0,-1.6,0],fov:.215},o));
+window.GRAPHTILES=o=>GRAPHDESK(Object.assign({def:'MODE 10',name:'graphtiles'},o));

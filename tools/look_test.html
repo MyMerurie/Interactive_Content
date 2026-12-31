@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Look test</title>
 <style>body{font:15px/1.5 system-ui;margin:16px;background:#f6f6f1;color:#14231d}input{width:520px;padding:6px}button{padding:7px 14px}pre{background:#fff;border:1px solid #ccc;padding:12px;white-space:pre-wrap}iframe{position:fixed;left:0;top:0;width:1600px;height:900px;border:0;opacity:.01;pointer-events:none}</style></head>
 <body><h1>Look test</h1>
-<p>Steps through every screen and looks for two things the other tests cannot see: labels that cover each other or leave the stage, and pictures that differ when the learner seeks back. It does not replace looking at the screens.</p>
+<p>Steps through every screen and looks for two things the other tests cannot see: labels that cover each other or leave the stage, and pictures that differ when the learner seeks back. It also opens every hands-on moment and checks that its buttons and cards are on the stage. It does not replace looking at the screens.</p>
 <p><input id="path" aria-label="Lesson folder"> <input id="sel" aria-label="Label selector" style="width:240px"> <button id="run">Run</button></p>
 <pre id="report" aria-live="polite">Not run yet.</pre>
 <script>
@@ -47,12 +47,27 @@ async function test() {
     for (i = ts.length - 1; i >= 0; i--) { E.seek(s.from + ts[i], true); E.render(); n++; if (snap() !== first[i]) back.push(s.sc.id + ' at ' + ts[i].toFixed(1) + ' s'); }
     await sleep(0);
   }
+  /* every control of every hands-on moment must be on the stage and not under something else */
+  var lost = {}, ctl = 0;
+  for (s of E.timeline()) for (var hq of s.hands) {
+    E.seek(hq.T, true); E.openHand(hq); E.render(); await sleep(450);
+    [].forEach.call(d.querySelectorAll('#hands button'), function (b) {
+      if (b.hidden || !shown(b)) return; ctl++;
+      var c = b.getBoundingClientRect(), nm = hq.key + ': "' + (b.textContent.trim() || b.getAttribute('aria-label') || b.className).slice(0, 40) + '"';
+      if (c.left < -2 || c.top < -2 || c.right > 1602 || c.bottom > 902) { lost[nm + ' is off the stage'] = 1; return; }
+      var top = d.elementFromPoint(c.left + c.width / 2, c.top + c.height / 2);
+      if (b.textContent.trim() && top && top !== b && !b.contains(top)) lost[nm + ' is covered'] = 1;
+    });
+    E.closeHand();
+  }
   f.remove();
   if (!labels) say(null, 'no label matched "' + $('sel').value + '": give the class this lesson uses');
   Object.keys(over).forEach(function (k) { say(false, k + ', ' + over[k].join(', ') + ' s into the screen'); });
   if (labels && !Object.keys(over).length) say(true, 'no label covers another or leaves the stage (' + labels + ' labels seen)');
   back.forEach(function (k) { say(false, 'the picture differs after seeking back: ' + k); });
   if (!back.length) say(true, 'seeking back shows the same picture at ' + n + ' moments');
+  Object.keys(lost).forEach(function (k) { say(false, k); });
+  if (ctl && !Object.keys(lost).length) say(true, 'every button and card of the hands-on moments is on the stage and uncovered (' + ctl + ' seen)');
   say(null, fails ? fails + ' problem(s)' : 'all passed'); return out;
 }
 $('run').onclick = async function () { $('run').disabled = true; window.RESULT = null; try { window.RESULT = await test(); } catch (x) { $('report').textContent += '\nFAIL  ' + x.message; window.RESULT = ['FAIL ' + x.message]; } $('run').disabled = false; };

@@ -182,7 +182,9 @@ Packages with `guidelines_version` 2.0 follow the current [CLAUDE.md](../CLAUDE.
 | `render/` | Draws 3D objects as code in the browser; `render/pack.py` saves them as WebP |
 | `render/geoboard_pack.py` | Packs the geoboard pictures and the repeating cardboard used for paper cutouts |
 | `render/graph_pack.py` | Packs the desk with paper, the chalkboard, the ruler and the title picture for lessons with graphs |
+| `render/graph_pack.py`, ramps and tiles | It also packs the two ramps (GRAPHRAMP, GRAPHSLOPE) and the clay tiles (GRAPHTILES) |
 | `look_test.html` | Steps through every screen and reports labels that cover each other or leave the stage, and pictures that differ after seeking back. `&labels=<css selector>` for lessons with other label classes |
+| `look_test.html`, hands-on moments | It also opens every hands-on moment and fails when a button or card is off the stage or covered |
 
 ### Support files
 

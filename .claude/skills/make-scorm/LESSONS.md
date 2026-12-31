@@ -141,6 +141,56 @@ How to write here: add, never delete. To change a lesson, add a line below it. T
 - Do: move the column down while a task is open, and keep names below y = 160 on the stage. A message of two lines makes the bar higher, so look at it with a message.
 - Status: open
 
+### L28 · code · a new style name may already be taken
+- Found: 31 December 2026, MM_C9_Math_Ch02_T06_P01_CORE. The names `q1`, `an` and `pk` already had a meaning in the shared player: one line turned into a red block and an answer jumped out of its place.
+- Do: before using a new class name, search for it in the lesson's `lesson.css` and `video.css`. Also measure card positions only about 2 seconds after the gold bar opens, because the right-hand column moves down.
+- Reuse: the presets GRAPHCORK (cork board with pins) and GRAPHTWO (title picture with two points) in `tools/render/scenes/graphdesk.glsl`.
+- Status: open
+
+### L29 · checks · the open Browser pane can make screenshots too small to judge
+- Found: 31 December 2026, MM_C9_Math_Ch02_T06_P01_INT. With the pane open and narrow, a 1280 × 720 page came back 348 pixels wide, and clicks would have been measured on that small picture.
+- Do: close the pane (`close_pane`, "preview") to look at screens and to click; show it again for `tools/mock_lms.html`, which needs a page that is drawn at full speed. After showing it, wait until it runs smoothly before pressing Run.
+- Also: "timed out: the end of a scene did not play" on the first run of CORE and INT was not a fault of the lesson. Measured: 1 to 2 frames a second while the app window was behind another window, and the player moves at most 0.1 s per frame. Keep the window in front, or in the test tab only replace `requestAnimationFrame` of the lesson frame by a 16 ms timer. Do not change the test or the player.
+- Reuse: `linear_polynomials_t6/src/lib_p01.js` holds what CORE and INTENSIVE of Part 1 share. `tapGrid()`, `tapDraw()` and `way()` in `p01_int.js` give a grid to tap, with dotted steps across and up, by mouse, touch and keyboard.
+- Status: open
+
+### L30 · voice · the letter "a" may be read as the word "a"
+- Found: 31 December 2026, MM_C9_Math_Ch02_T06_P02_ACC. The stand-in voice said "a is three" with the short sound of the article: 0.08 to 0.12 s, but 0.20 to 0.25 s for the letter. After "equals", "set" and "find" it was right.
+- Do: for y = ax + b, look at the time from "a" to the next word in `sentence_starts.json`. Below 0.15 s it is the article. `python linear_polynomials_t6/src/voice_a.py <package> <clip> ...` records these clips again; the caption stays the same. With Kajal, listen to every such line.
+- Status: open
+
+### L31 · pictures · pinned cards, an open register and falling lines
+- Found: 31 December 2026, same package. `seg()` and `graph()` in `lib_graph.js` work only for a > 0.
+- Do: use `seg2()` and `graph2()` in `linear_polynomials_t6/src/lib_p02.js` for any a. A hint makes the gold bar higher (to about y = 155), so headings on the picture start below y = 170.
+- Reuse: `pinned()`, `thread()`, `layRuler()` and `pick8()` (answers A to D) in the same file; the presets GRAPHPINS, GRAPHCARD, GRAPHBOOK and GRAPHCLUE in `tools/render/scenes/jobs.js`.
+- Status: open
+
+### L32 · checks · a style name used twice can push task boxes off the screen
+- Found: 31 December 2026, MM_C9_Math_Ch02_T06_P02_CORE. The class `two8` already existed in `core.css` with a fixed place, so the two equation boxes of a drag task stood right of the stage. Scripted clicks still worked, and no tool saw it.
+- Do: `tools/look_test.html` now opens every hands-on moment and fails when a button or card is off the stage or covered. Before naming a class, search the shared styles in `linear_polynomials_t6/src/*.css` for it.
+- Also: `.ck6b` parts of one written point, such as "(", "4" and ",", stand close together on purpose. Give the look test `&labels=.len,.sd8,.xy9` for such a screen.
+- Status: open
+
+### L33 · pictures · pebbles on sand, two lines on one grid, a steep and a gentle line
+- Found: 31 December 2026, MM_C9_Math_Ch02_T06_P02_CORE and _INT. A two-line caption reaches up to about y = 890, so the lowest point of a graph should stand above y = 875.
+- Reuse: GRAPHSAND and GRAPHSHORE in `tools/render/scenes/jobs.js`; `peb(k)`, `sandw()`, `chalk8()`, `xyTable()`, `lastScene()` and the grids V2, VD and VB in `linear_polynomials_t6/src/lib_p02b.js`; `lib_tap.js` for a grid to tap.
+- Status: open
+
+### L34 · activities · an empty place lay over the card that was dropped on it
+- Found: 1 January 2027, MM_C9_Math_Ch02_T06_P03_CORE. The places were added after the tray, so a dropped card looked faded and could not be picked up again with the mouse. Scripted clicks and the look test passed; only a real drag showed it.
+- Do: add the places to the hands-on layer first and the cards after them. For every drag task, drop a card, look at it, and drag the same card again with the real mouse.
+- Status: open
+
+### L35 · voice · "a gets", "a times", "a tells": a capital A is not enough
+- Found: 1 January 2027, same package. See L30. Before "is" a capital A gives the letter; before "gets", "times" and "tells" it stayed at 0.08 s.
+- Do: `linear_polynomials_t6/src/voice_a.py` now sends the letter in quotation marks there (0.3 s). Add other verbs to its list when they appear.
+- Status: open
+
+### L36 · pictures · ramps, clay tiles, turning lines and tasks that put cards in order
+- Found: 1 January 2027, MM_C9_Math_Ch02_T06_P03_ACC, _CORE and _INT. A two-line caption starts at about y = 815 and a one-line caption at about y = 860, so names below a graph end above y = 812. A feedback text used at the wrong box can be false ("half x" beside y = x): tie it to its box.
+- Reuse: GRAPHRAMP, GRAPHSLOPE and GRAPHTILES in `tools/render/scenes/jobs.js`; in `linear_polynomials_t6/src/lib_p03.js`: `gridS()`, `gap9()`, `slider9()`, `slidePanel()`, `fill9()`, `order9()`, `meet9()`, `drawScene()`, `meetScene()`, `tileScene()`, `lastRamps()`; `lines.js` writes the narration file from the built lesson.
+- Status: open
+
 ## History
 
 `built`: problems the tools, you or the second agent found before hand-over. `reviewed`: problems a person found after it; this number should fall. Add a new row for each stage, and never edit an old one.
@@ -165,3 +215,11 @@ How to write here: add, never delete. To change a lesson, add a line below it. T
 | 2026-12-31 | MM_C8_Math_Ch04_T03_P02_INT | built | 6 | 0 | Draft with the stand-in voice. Kajal not recorded, no second agent, not yet listened to or approved by a person |
 | 2026-12-31 | MM_C8_Math_Ch04_T05_P01_CORE | built | 8 | 0 | Default stand-in voice. Kajal not recorded, no second agent, not yet listened to or approved by a person |
 | 2026-12-31 | MM_C9_Math_Ch02_T06_P01_ACC | built | 10 | 0 | Default stand-in voice. Kajal not recorded, no second agent, not yet listened to or approved by a person |
+| 2026-12-31 | MM_C9_Math_Ch02_T06_P01_CORE | built | 5 | 0 | Default stand-in voice. Kajal not recorded, no second agent, not yet listened to or approved by a person |
+| 2026-12-31 | MM_C9_Math_Ch02_T06_P01_INT | built | 2 | 0 | Default stand-in voice. Kajal not recorded, no second agent, not yet listened to or approved by a person |
+| 2026-12-31 | MM_C9_Math_Ch02_T06_P02_ACC | built | 5 | 0 | Default stand-in voice. Kajal not recorded, no second agent, not yet listened to or approved by a person |
+| 2026-12-31 | MM_C9_Math_Ch02_T06_P02_CORE | built | 4 | 0 | Default stand-in voice. Kajal not recorded, no second agent, not yet listened to or approved by a person |
+| 2026-12-31 | MM_C9_Math_Ch02_T06_P02_INT | built | 2 | 0 | Default stand-in voice. Kajal not recorded, no second agent, not yet listened to or approved by a person |
+| 2027-01-01 | MM_C9_Math_Ch02_T06_P03_ACC | built | 7 | 0 | Default stand-in voice. Kajal not recorded, no second agent, not yet listened to or approved by a person |
+| 2027-01-01 | MM_C9_Math_Ch02_T06_P03_CORE | built | 6 | 0 | Default stand-in voice. Kajal not recorded, no second agent, not yet listened to or approved by a person |
+| 2027-01-01 | MM_C9_Math_Ch02_T06_P03_INT | built | 2 | 0 | Default stand-in voice. Kajal not recorded, no second agent, not yet listened to or approved by a person |
