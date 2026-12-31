@@ -125,6 +125,22 @@ How to write here: add, never delete. To change a lesson, add a line below it. T
 - Reuse: the preset GEOSHELF in `tools/render/scenes/jobs.js` with `tools/render/shelf_pack.py` draws a shelf with five stands.
 - Status: open
 
+### L25 · activities · a helper that is missing is only noticed when its button is pressed
+- Found: 31 December 2026, Class 9 Maths 2.6 Part 1. `quiet()` and `moveTo()` were called but not copied. `node --check` passed. The missing `quiet()` stopped the code of the Slip buttons, and for `moveTo()` the browser used its own `window.moveTo`, so labels went to the top left without any error.
+- Do: when helpers are copied from another topic, list every function that is called but not defined, and read the console after each activity.
+- Status: open
+
+### L26 · pictures · graphs: the numbers of an axis under a line or a point
+- Found: 31 December 2026, same package. The line y = 2x + 1 ran through the number -1, and the point (0, 1) covered the 1. `tools/look_test.html` does not look at numbers inside a drawing.
+- Do: look at each axis number near the line. `grid()` in `linear_polynomials_t6/src/lib_graph.js` has `neg:1` for this.
+- Reuse: that file draws grids, lines, points and dotted paths for all of topic 2.6. `tools/render/scenes/graphdesk.glsl` with the presets GRAPHDESK, GRAPHBOARD, GRAPHRULER and GRAPHHERO, packed by `tools/render/graph_pack.py`, draws the desk, the chalkboard, the ruler and the title picture.
+- Status: open
+
+### L27 · pictures · the gold bar covers the top of the picture and the right-hand column
+- Found: 31 December 2026, same package. It hid the first card and the name "Pair B".
+- Do: move the column down while a task is open, and keep names below y = 160 on the stage. A message of two lines makes the bar higher, so look at it with a message.
+- Status: open
+
 ## History
 
 `built`: problems the tools, you or the second agent found before hand-over. `reviewed`: problems a person found after it; this number should fall. Add a new row for each stage, and never edit an old one.
@@ -148,3 +164,4 @@ How to write here: add, never delete. To change a lesson, add a line below it. T
 | 2026-12-31 | MM_C8_Math_Ch04_T03_P01_INT | built | 8 | 0 | Draft with the stand-in voice. Kajal not recorded, no second agent, not yet listened to or approved by a person |
 | 2026-12-31 | MM_C8_Math_Ch04_T03_P02_INT | built | 6 | 0 | Draft with the stand-in voice. Kajal not recorded, no second agent, not yet listened to or approved by a person |
 | 2026-12-31 | MM_C8_Math_Ch04_T05_P01_CORE | built | 8 | 0 | Default stand-in voice. Kajal not recorded, no second agent, not yet listened to or approved by a person |
+| 2026-12-31 | MM_C9_Math_Ch02_T06_P01_ACC | built | 10 | 0 | Default stand-in voice. Kajal not recorded, no second agent, not yet listened to or approved by a person |

@@ -181,6 +181,7 @@ Packages with `guidelines_version` 2.0 follow the current [CLAUDE.md](../CLAUDE.
 | `learn.py` | `start` prints the open lessons, `check` fails when knowledge was removed or a package was not recorded, `archive` keeps the old text of an approved replacement |
 | `render/` | Draws 3D objects as code in the browser; `render/pack.py` saves them as WebP |
 | `render/geoboard_pack.py` | Packs the geoboard pictures and the repeating cardboard used for paper cutouts |
+| `render/graph_pack.py` | Packs the desk with paper, the chalkboard, the ruler and the title picture for lessons with graphs |
 | `look_test.html` | Steps through every screen and reports labels that cover each other or leave the stage, and pictures that differ after seeking back. `&labels=<css selector>` for lessons with other label classes |
 
 ### Support files

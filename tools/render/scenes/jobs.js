@@ -11,3 +11,9 @@ window.GEOHERO=o=>Object.assign({scene:'geoboard',def:'HERO 1',name:'geohero',w:
 window.GEOTABLE=o=>Object.assign({scene:'geoboard',def:'TABLE 1|SX -7.3|SZ .4|SP 2.80',name:'geotable',w:1920,h:1080,cp:[0,4.6,20],ct:[0,2.7,0],fov:.265,key:[1.05,.85,0]},o);
 /* GEOSHELF: a wooden shelf with five stands, 240 pixels apart, for the last screen of the CORE package. */
 window.GEOSHELF=o=>Object.assign({scene:'geoboard',def:'SHELF 1|SX -8.05|SZ .4|SP 2.34',name:'geoshelf',w:1920,h:1080,cp:[0,4.6,20],ct:[0,2.7,0],fov:.265,key:[1.05,.85,0]},o);
+
+/* Lessons on graphs (graphdesk.glsl): GRAPHDESK the sheet from above, GRAPHBOARD the chalkboard, GRAPHRULER the ruler for a cut-out, GRAPHHERO a title picture. Pack them with graph_pack.py. */
+window.GRAPHDESK=o=>Object.assign({scene:'graphdesk',def:'MODE 1',name:'graphdesk',w:1920,h:1080,cp:[0,35,.01],ct:[0,0,0],fov:.18,key:[1.15,.8,0]},o);
+window.GRAPHBOARD=o=>Object.assign({scene:'graphdesk',def:'MODE 2',name:'graphboard',w:1920,h:1080,cp:[0,0,35],ct:[0,0,0],fov:.18,key:[1.05,.85,0]},o);
+window.GRAPHRULER=o=>Object.assign({scene:'graphdesk',def:'MODE 3',name:'graphruler',w:1800,h:180,cp:[0,35,.01],ct:[0,0,0],fov:.0146,key:[1.15,.8,0]},o);
+window.GRAPHHERO=o=>Object.assign({scene:'graphdesk',def:'MODE 4',name:'graphhero',w:1920,h:1080,cp:[-1.6,13.5,12.5],ct:[-3.05,-.2,.35],fov:.285,key:[1.1,.8,0]},o);
