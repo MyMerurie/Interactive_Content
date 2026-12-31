@@ -99,6 +99,32 @@ How to write here: add, never delete. To change a lesson, add a line below it. T
 - Do: show the Browser pane before running `tools/mock_lms.html`, and run a few packages at a time.
 - Status: open
 
+### L20 · checks · the simple Python server drops requests
+- Found: 31 December 2026, Class 8 Maths 4.3. With several test browsers open, `python -m http.server` refused some requests on Windows. The mascot showed as a broken picture, and sometimes `engine.js` was missing. The package was not at fault.
+- Do: serve tests with `ThreadingHTTPServer` and `request_queue_size = 256`. Before you search a package for a "broken picture", load it alone and look at the file.
+- Status: open
+
+### L21 · pictures · a length label beside a diagonal looked like the length of a side
+- Found: 31 December 2026, Class 8 Maths 4.3 Part 2, screen 6. The label 8.7 cm of the diagonal lay on the 5 cm side. `tools/look_test.html` passed, because no label covered another label.
+- Do: put a length label on its own line. In every screenshot ask of each number: which line would a learner say this belongs to?
+- Status: open
+
+### L22 · time · the time estimate counted a Continue button as a full activity
+- Found: 31 December 2026, Class 8 Maths 4.3. `tools/check_time.py` gives every custom moment 10 seconds, times 1.25 in INTENSIVE.
+- Do: state `seconds` in the moment: 3 for a button, more than 10 for a task of several steps. A scene wrapper must pass `seconds` on. Never lower it for a real task to get under 10 minutes.
+- Status: open
+
+### L23 · activities · 0 used both for "nothing" and for the first object
+- Found: 31 December 2026, Class 8 Maths 4.3 Part 1, screen 2. The first card had the shadow of a lifted card during the whole task.
+- Do: use -1 or null for "nothing is held". Look at the objects that the learner does not touch.
+- Status: open
+
+### L24 · activities · an empty hint shows "Not quite" after a correct step
+- Found: 31 December 2026, Class 8 Maths 4.5 CORE, screens 2 and 3. After a correct drag the gold bar said "Not quite. Have another look and try again.", because `api.hint('')` shows the general text of the player.
+- Do: never call `api.hint('')`. To remove a message, use `quiet()` from `quadrilaterals_t5/src/core.js`: it empties `#hands .fb`. In a task of several steps read the gold bar after every correct step too.
+- Reuse: the preset GEOSHELF in `tools/render/scenes/jobs.js` with `tools/render/shelf_pack.py` draws a shelf with five stands.
+- Status: open
+
 ## History
 
 `built`: problems the tools, you or the second agent found before hand-over. `reviewed`: problems a person found after it; this number should fall. Add a new row for each stage, and never edit an old one.
@@ -119,3 +145,6 @@ How to write here: add, never delete. To change a lesson, add a line below it. T
 | 2026-12-31 | MM_C8_Sci_Ch04_T03_P02_CORE | reviewed | 0 | 1 | The project owner asked for the progress lock to be removed |
 | 2026-12-31 | MM_C8_Sci_Ch04_T03_P01_INT | reviewed | 0 | 1 | The project owner asked for the progress lock to be removed |
 | 2026-12-31 | MM_C8_Sci_Ch04_T03_P02_INT | reviewed | 0 | 1 | The project owner asked for the progress lock to be removed |
+| 2026-12-31 | MM_C8_Math_Ch04_T03_P01_INT | built | 8 | 0 | Draft with the stand-in voice. Kajal not recorded, no second agent, not yet listened to or approved by a person |
+| 2026-12-31 | MM_C8_Math_Ch04_T03_P02_INT | built | 6 | 0 | Draft with the stand-in voice. Kajal not recorded, no second agent, not yet listened to or approved by a person |
+| 2026-12-31 | MM_C8_Math_Ch04_T05_P01_CORE | built | 8 | 0 | Default stand-in voice. Kajal not recorded, no second agent, not yet listened to or approved by a person |

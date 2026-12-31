@@ -9,3 +9,5 @@ window.SPR=(id,o)=>Object.assign({scene:'sprite',def:'ID '+id,key:[1.15,.8,0]},{
 window.GEO=o=>Object.assign({scene:'geoboard',name:'geoboard',w:1400,h:1400,cp:[0,35,.01],ct:[0,0,0],fov:.1475,key:[1.15,.8,0]},o);
 window.GEOHERO=o=>Object.assign({scene:'geoboard',def:'HERO 1',name:'geohero',w:1920,h:1080,cp:[-1.6,13.5,12.5],ct:[-3.15,-.2,.15],fov:.275,key:[1.1,.8,0]},o);
 window.GEOTABLE=o=>Object.assign({scene:'geoboard',def:'TABLE 1|SX -7.3|SZ .4|SP 2.80',name:'geotable',w:1920,h:1080,cp:[0,4.6,20],ct:[0,2.7,0],fov:.265,key:[1.05,.85,0]},o);
+/* GEOSHELF: a wooden shelf with five stands, 240 pixels apart, for the last screen of the CORE package. */
+window.GEOSHELF=o=>Object.assign({scene:'geoboard',def:'SHELF 1|SX -8.05|SZ .4|SP 2.34',name:'geoshelf',w:1920,h:1080,cp:[0,4.6,20],ct:[0,2.7,0],fov:.265,key:[1.05,.85,0]},o);
